@@ -1984,7 +1984,11 @@ mod tests {
         let state = conv_state(tmp.path(), &[CONV_A]);
         let path = tmp.path().join("claude").join("projects").join("C--demo").join(format!("{CONV_A}.jsonl"));
         let epoch = state.conversation_page(CONV_A, None).unwrap().epoch;
-        // The transcript cannot be opened for a moment.
+        // A line is appended (with nothing new the file is not even opened),
+        // then the transcript cannot be opened for a moment.
+        let first = fs::read_to_string(&path).unwrap();
+        let line = r#"{"type":"user","uuid":"u2","parentUuid":"u1","timestamp":"2026-01-01T00:00:01Z","message":{"content":"more"}}"#;
+        fs::write(&path, format!("{first}{line}\n")).unwrap();
         use std::os::unix::fs::PermissionsExt;
         let mode = |m: u32| fs::set_permissions(&path, fs::Permissions::from_mode(m)).unwrap();
         mode(0o000);
@@ -1996,7 +2000,8 @@ mod tests {
         assert!(lock(&state.conversations).iter().any(|(i, _)| i == CONV_A), "cache entry dropped");
         mode(0o644);
         // Read on from where it was: the same epoch, nothing reloaded.
-        assert_eq!(state.conversation_page(CONV_A, None).unwrap().epoch, epoch);
+        let page = state.conversation_page(CONV_A, None).unwrap();
+        assert_eq!((page.epoch, page.total), (epoch, 2));
     }
 
     #[test]
