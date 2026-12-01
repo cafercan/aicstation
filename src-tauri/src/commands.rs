@@ -18,6 +18,10 @@ use std::time::{Duration, Instant, SystemTime};
 
 const MAX_ID_LEN: usize = 64;
 const CONV_CACHE: usize = 2;
+/// An open conversation not asked for this long is dropped (unless the UI
+/// shows its session); one opened again is read anew. A long transcript's
+/// parsed lines take tens of MB.
+pub const CONV_IDLE: Duration = Duration::from_secs(60);
 /// A cached snapshot older than this is recomputed by `get_snapshot` (guards
 /// against a stalled background thread).
 const SNAPSHOT_MAX_AGE: Duration = Duration::from_secs(3);
@@ -110,6 +114,9 @@ pub struct AppState {
     /// outer lock only guards the list; each conversation has its own, so a
     /// long first read of one does not hold up the other.
     conversations: Mutex<Vec<(String, Arc<Mutex<Conversation>>)>>,
+    /// When each cached conversation was last asked for (see [`CONV_IDLE`]).
+    /// Locked after `conversations` when both are held.
+    conv_used: Mutex<HashMap<String, Instant>>,
 }
 
 /// Holds a session id in `AppState::adopting`; dropping it releases the id.
@@ -174,6 +181,7 @@ impl AppState {
             search_gen: AtomicU32::new(0),
             adopting: Mutex::new(HashSet::new()),
             conversations: Mutex::new(Vec::new()),
+            conv_used: Mutex::new(HashMap::new()),
         };
         state.publish_history();
         state
@@ -246,6 +254,7 @@ impl AppState {
                 })
             }
         };
+        lock(&self.conv_used).insert(id.to_string(), Instant::now());
         let mut conv = lock(&conv);
         if conv.update().is_err() {
             match locate().filter(|p| p != conv.path()) {
@@ -257,6 +266,15 @@ impl AppState {
             }
         }
         Ok(f(&conv))
+    }
+
+    /// Drops the cached conversations not asked for within `idle`, except
+    /// those of the sessions in `keep` (on screen in the UI).
+    pub fn drop_idle_conversations(&self, keep: &[String], idle: Duration) {
+        let mut cache = lock(&self.conversations);
+        let mut used = lock(&self.conv_used);
+        cache.retain(|(id, _)| keep.contains(id) || used.get(id).is_some_and(|t| t.elapsed() < idle));
+        used.retain(|id, _| cache.iter().any(|(i, _)| i == id));
     }
 
     pub fn conversation_page(&self, id: &str, before: Option<u32>) -> Result<ConvPage, String> {
@@ -1914,6 +1932,23 @@ mod tests {
         state.conversation_page(CONV_B, None).unwrap();
         let ids: Vec<String> = lock(&state.conversations).iter().map(|(i, _)| i.clone()).collect();
         assert_eq!(ids, [CONV_B, CONV_C]);
+    }
+
+    #[test]
+    fn idle_conversations_are_dropped_unless_on_screen() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = conv_state(tmp.path(), &[CONV_A, CONV_B]);
+        state.conversation_page(CONV_A, None).unwrap();
+        state.conversation_page(CONV_B, None).unwrap();
+        let ids = || lock(&state.conversations).iter().map(|(i, _)| i.clone()).collect::<Vec<_>>();
+        state.drop_idle_conversations(&[], Duration::from_secs(60));
+        assert_eq!(ids(), [CONV_B, CONV_A], "recently used");
+        state.drop_idle_conversations(&[CONV_A.to_string()], Duration::ZERO);
+        assert_eq!(ids(), [CONV_A], "the one on screen stays");
+        assert_eq!(lock(&state.conv_used).len(), 1);
+        // Opened again: read anew.
+        assert_eq!(state.conversation_page(CONV_B, None).unwrap().total, 1);
+        assert_eq!(ids(), [CONV_B, CONV_A]);
     }
 
     #[test]

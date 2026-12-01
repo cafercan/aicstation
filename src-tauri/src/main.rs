@@ -190,6 +190,7 @@ fn indexer_loop(app: tauri::AppHandle) {
                 }
                 IndexAction::Idle(d) => std::thread::sleep(d),
             }
+            st.drop_idle_conversations(&app.state::<notifier::Notifier>().focus_ids(), commands::CONV_IDLE);
             if last_save.elapsed() >= SAVE_EVERY {
                 st.publish_history(); // also refreshes "today" across midnight
                 if let Err(e) = st.save_history_if_dirty() {

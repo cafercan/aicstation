@@ -1,5 +1,5 @@
 //! The current branch of the parsed nodes, grouped into displayed items.
-use super::parse::{prefix, ImageRef, Node, NodeBody, MAX_TEXT};
+use super::parse::{prefix, Id, ImageRef, Node, NodeBody, MAX_TEXT};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 
@@ -65,23 +65,22 @@ pub(super) enum Link<'a> {
 
 /// The chain from `leaf` back to its root, in file order. A missing parent
 /// continues at the logical parent (compaction); a cycle ends the walk.
-pub(super) fn current_chain<'a>(nodes: &'a HashMap<String, Node>, leaf: Option<&str>) -> Vec<Link<'a>> {
+pub(super) fn current_chain(nodes: &HashMap<Id, Node>, leaf: Option<Id>) -> Vec<Link<'_>> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
-    let mut cur = leaf.and_then(|u| nodes.get(u));
+    let mut cur = leaf.and_then(|u| nodes.get(&u));
     while let Some(n) = cur {
-        if !seen.insert(n.uuid.as_str()) {
+        if !seen.insert(n.uuid) {
             break;
         }
         out.push(Link::Node(n));
-        cur = match n.parent.as_deref().and_then(|p| nodes.get(p)) {
+        cur = match n.parent.and_then(|p| nodes.get(&p)) {
             Some(p) => Some(p),
             None => {
                 let lp = n
                     .logical_parent
-                    .as_deref()
-                    .and_then(|p| nodes.get(p))
-                    .filter(|p| !seen.contains(p.uuid.as_str()));
+                    .and_then(|p| nodes.get(&p))
+                    .filter(|p| !seen.contains(&p.uuid));
                 if lp.is_some() && n.body != NodeBody::CompactBoundary {
                     out.push(Link::Jump(n));
                 }
@@ -99,30 +98,30 @@ pub(super) fn current_chain<'a>(nodes: &'a HashMap<String, Node>, leaf: Option<&
 /// assistant lines sharing a `message.id` with a chain line, and tool results
 /// answering a tool_use of any displayed line. Abandoned branches carry other
 /// message ids and stay out.
-pub(super) fn shown_nodes<'a>(nodes: &'a HashMap<String, Node>, chain: Vec<Link<'a>>) -> Vec<Link<'a>> {
+pub(super) fn shown_nodes<'a>(nodes: &'a HashMap<Id, Node>, chain: Vec<Link<'a>>) -> Vec<Link<'a>> {
     let on_chain = |l: &Link<'a>| match l {
         Link::Node(n) => Some(*n),
         Link::Jump(_) => None,
     };
-    let uuids: HashSet<&str> = chain.iter().filter_map(on_chain).map(|n| n.uuid.as_str()).collect();
-    let msgs: HashSet<&str> = chain.iter().filter_map(on_chain).filter_map(|n| n.message_id.as_deref()).collect();
+    let uuids: HashSet<Id> = chain.iter().filter_map(on_chain).map(|n| n.uuid).collect();
+    let msgs: HashSet<Id> = chain.iter().filter_map(on_chain).filter_map(|n| n.message_id).collect();
     let mut extra: Vec<&Node> = nodes
         .values()
-        .filter(|n| !uuids.contains(n.uuid.as_str()))
-        .filter(|n| n.message_id.as_deref().is_some_and(|m| msgs.contains(m)))
+        .filter(|n| !uuids.contains(&n.uuid))
+        .filter(|n| n.message_id.is_some_and(|m| msgs.contains(&m)))
         .collect();
-    let uses: HashSet<&str> = chain
+    let uses: HashSet<Id> = chain
         .iter()
         .filter_map(on_chain)
         .chain(extra.iter().copied())
         .flat_map(|n| match &n.body {
-            NodeBody::ToolUses(u) => u.iter().map(|(id, _, _)| id.as_str()).collect(),
+            NodeBody::ToolUses(u) => u.iter().map(|(id, _, _)| *id).collect(),
             _ => Vec::new(),
         })
         .collect();
     extra.extend(nodes.values().filter(|n| {
-        !uuids.contains(n.uuid.as_str())
-            && matches!(&n.body, NodeBody::ToolResults(r) if r.iter().any(|(id, _, _)| uses.contains(id.as_str())))
+        !uuids.contains(&n.uuid)
+            && matches!(&n.body, NodeBody::ToolResults(r) if r.iter().any(|(id, _, _)| uses.contains(id)))
     }));
     let mut out = chain;
     out.extend(extra.into_iter().map(Link::Node));
@@ -157,7 +156,7 @@ fn append_capped(t: &mut String, tr: &mut bool, text: &str, truncated: bool) {
 pub(super) fn group(chain: &[Link]) -> Vec<ConvItem> {
     let mut items = Vec::new();
     // tool_use id -> (item index, step index)
-    let mut steps_at: HashMap<&str, (usize, usize)> = HashMap::new();
+    let mut steps_at: HashMap<Id, (usize, usize)> = HashMap::new();
     for link in chain {
         let n = match link {
             Link::Jump(n) => {
@@ -189,8 +188,8 @@ pub(super) fn group(chain: &[Link]) -> Vec<ConvItem> {
                 let i = items.len() - 1;
                 let Some(ConvItem::Steps { steps, .. }) = items.last_mut() else { unreachable!() };
                 for (id, tool, target) in uses {
-                    if !id.is_empty() {
-                        steps_at.insert(id, (i, steps.len()));
+                    if *id != 0 {
+                        steps_at.insert(*id, (i, steps.len()));
                     }
                     steps.push(Step {
                         tool: tool.clone(),
@@ -203,7 +202,7 @@ pub(super) fn group(chain: &[Link]) -> Vec<ConvItem> {
             }
             NodeBody::ToolResults(results) => {
                 for (id, is_error, images) in results {
-                    let Some(&(i, j)) = steps_at.get(id.as_str()) else { continue };
+                    let Some(&(i, j)) = steps_at.get(id) else { continue };
                     if let ConvItem::Steps { steps, .. } = &mut items[i] {
                         // A result written again for the same call replaces the first.
                         let s = &mut steps[j];

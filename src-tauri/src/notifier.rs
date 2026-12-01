@@ -86,6 +86,11 @@ pub fn alert_text(a: &Alert, lang: &str) -> (String, Option<String>) {
 }
 
 impl Notifier {
+    /// The sessions the UI shows (detail, conversation or terminal panes).
+    pub fn focus_ids(&self) -> Vec<String> {
+        self.focus.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
     pub fn set_focus(&self, session_ids: Vec<String>) -> Result<(), String> {
         let ids = parse_focus(session_ids)?;
         *self.focus.lock().unwrap_or_else(|e| e.into_inner()) = ids;

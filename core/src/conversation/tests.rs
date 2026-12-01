@@ -1,6 +1,6 @@
 //! Tests of the conversation module (hand-made transcripts only).
 use super::image::read_image_limited;
-use super::parse::MAX_TEXT;
+use super::parse::{id_of, MAX_TEXT};
 use super::*;
 use serde_json::Value;
 use std::fs::File;
@@ -29,7 +29,7 @@ fn user(content: &str, extra: &str) -> String {
 fn parses_user_text_with_pasted_image() {
     let l = line_offsets();
     let n = parse_node(l[0].0, &l[0].1).unwrap();
-    assert_eq!(n.uuid, "u1");
+    assert_eq!(n.uuid, id_of("u1"));
     assert_eq!(n.parent, None);
     assert_eq!(n.at_ms, 1_767_225_600_000);
     assert_eq!(
@@ -48,12 +48,12 @@ fn parses_tool_result_images_in_order() {
     let n = parse_node(l[2].0, &l[2].1).unwrap();
     let NodeBody::ToolResults(r) = n.body else { panic!("not tool results") };
     assert_eq!(r.len(), 1);
-    assert_eq!(r[0].0, "t1");
+    assert_eq!(r[0].0, id_of("t1"));
     assert!(!r[0].1);
     let ords: Vec<_> = r[0].2.iter().map(|i| (i.ordinal, i.media_type.as_str())).collect();
     assert_eq!(ords, vec![(0, "image/png"), (1, "image/jpeg")]);
     let a = parse_node(l[1].0, &l[1].1).unwrap();
-    assert_eq!(a.body, NodeBody::ToolUses(vec![("t1".into(), "Read".into(), "y.png".into())]));
+    assert_eq!(a.body, NodeBody::ToolUses(vec![(id_of("t1"), "Read".into(), "y.png".into())]));
 }
 
 #[test]
@@ -61,19 +61,19 @@ fn hides_meta_and_compact_summary() {
     for extra in [r#","isMeta":true"#, r#","isCompactSummary":true"#, r#","isVisibleInTranscriptOnly":true"#] {
         let n = parse_node(0, &user(r#""hi""#, extra)).unwrap();
         assert_eq!(n.body, NodeBody::Other, "{extra}");
-        assert_eq!(n.uuid, "x");
-        assert_eq!(n.parent.as_deref(), Some("p"));
+        assert_eq!(n.uuid, id_of("x"));
+        assert_eq!(n.parent, Some(id_of("p")));
     }
     let att = r#"{"type":"attachment","uuid":"x","parentUuid":"p"}"#;
     let n = parse_node(0, att).unwrap();
     assert_eq!(n.body, NodeBody::Other);
-    assert_eq!(n.parent.as_deref(), Some("p"));
+    assert_eq!(n.parent, Some(id_of("p")));
     let sys = r#"{"type":"system","subtype":"other","uuid":"x","parentUuid":null}"#;
     assert_eq!(parse_node(0, sys).unwrap().body, NodeBody::Other);
     let cb = r#"{"type":"system","subtype":"compact_boundary","uuid":"x","parentUuid":null,"logicalParentUuid":"l"}"#;
     let n = parse_node(0, cb).unwrap();
     assert_eq!(n.body, NodeBody::CompactBoundary);
-    assert_eq!(n.logical_parent.as_deref(), Some("l"));
+    assert_eq!(n.logical_parent, Some(id_of("l")));
     let th = r#"{"type":"assistant","uuid":"x","message":{"content":[{"type":"thinking","thinking":" "}]}}"#;
     assert_eq!(parse_node(0, th).unwrap().body, NodeBody::Other, "thinking without text");
     let th = r#"{"type":"assistant","uuid":"x","message":{"content":[{"type":"thinking","thinking":"hm, the grid"}]}}"#;
@@ -94,7 +94,7 @@ fn turn_duration_is_the_end_of_a_turn() {
 fn keeps_offset_and_assistant_message_id() {
     let l = r#"{"type":"assistant","uuid":"x","message":{"id":"msg_1","content":[{"type":"text","text":"t"}]}}"#;
     let n = parse_node(42, l).unwrap();
-    assert_eq!((n.offset, n.message_id.as_deref()), (42, Some("msg_1")));
+    assert_eq!((n.offset, n.message_id), (42, Some(id_of("msg_1"))));
     let n = parse_node(7, r#"{"type":"user","uuid":"y","message":{"id":"msg_2","content":"hi"}}"#).unwrap();
     assert_eq!((n.offset, n.message_id), (7, None));
 }
@@ -709,10 +709,23 @@ fn queued(prompt: Value, mode: &str, origin: Value) -> String {
 }
 
 #[test]
+fn ids_are_compacted_exactly_or_hashed() {
+    let u = "0b2f6a40-1111-4c3e-9d2a-5f1e2d3c4b5a";
+    assert_eq!(id_of(u), 0x0b2f6a40_1111_4c3e_9d2a_5f1e2d3c4b5a);
+    assert_eq!(id_of(""), 0, "empty");
+    assert_ne!(id_of("toolu_01"), 0);
+    assert_eq!(id_of("toolu_01"), id_of("toolu_01"));
+    assert_ne!(id_of("toolu_01"), id_of("toolu_02"));
+    // Not a UUID although 36 long: hashed, not misparsed.
+    let odd = "0b2f6a40x1111-4c3e-9d2a-5f1e2d3c4b5a";
+    assert_ne!(id_of(odd), id_of(u));
+}
+
+#[test]
 fn queued_prompt_becomes_user_text() {
     let human = serde_json::json!({"kind": "human"});
     let n = parse_node(0, &queued("typed while busy".into(), "prompt", human.clone())).unwrap();
-    assert_eq!((n.uuid.as_str(), n.parent.as_deref()), ("q", Some("p")));
+    assert_eq!((n.uuid, n.parent), (id_of("q"), Some(id_of("p"))));
     assert_eq!(n.at_ms, 1_767_225_600_000);
     assert_eq!(text_of(n), "typed while busy");
     // Origin missing: still the user's.
@@ -883,8 +896,8 @@ fn nested_tool_result_images_count_in_one_order() {
     let NodeBody::ToolResults(r) = parse_node(off, &std::fs::read_to_string(&t.path).unwrap()).unwrap().body else {
         panic!()
     };
-    let ords: Vec<(&str, Vec<u32>)> = r.iter().map(|(id, _, im)| (id.as_str(), im.iter().map(|i| i.ordinal).collect())).collect();
-    assert_eq!(ords, [("a", vec![0, 1]), ("b", vec![3])]);
+    let ords: Vec<(u128, Vec<u32>)> = r.iter().map(|(id, _, im)| (*id, im.iter().map(|i| i.ordinal).collect())).collect();
+    assert_eq!(ords, [(id_of("a"), vec![0, 1]), (id_of("b"), vec![3])]);
     for (ord, data) in [(0, "A0"), (1, "A1"), (2, "TOP"), (3, "B0")] {
         assert_eq!(read_image(&t.path, off, ord), Ok(("image/png".into(), data.into())), "{ord}");
     }

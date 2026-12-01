@@ -6,6 +6,32 @@ use serde::Serialize;
 use serde_json::Value;
 
 pub(super) const MAX_TEXT: usize = 64 * 1024;
+
+/// A line uuid, message id or tool call id, compacted: ids are only compared,
+/// and a long transcript holds tens of thousands of them (as Strings they
+/// took most of an open conversation's memory). A UUID keeps its exact 128
+/// bits; any other id is hashed to 128 bits. 0 stands for an empty id.
+pub type Id = u128;
+
+pub fn id_of(s: &str) -> Id {
+    if s.is_empty() {
+        return 0;
+    }
+    if s.len() == 36 && s.bytes().enumerate().all(|(i, b)| matches!(i, 8 | 13 | 18 | 23) == (b == b'-')) {
+        let hex: String = s.chars().filter(|&c| c != '-').collect();
+        if let Ok(v) = u128::from_str_radix(&hex, 16) {
+            return v.max(1);
+        }
+    }
+    use std::hash::{Hash, Hasher};
+    let half = |seed: u8| {
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        seed.hash(&mut h);
+        s.hash(&mut h);
+        h.finish()
+    };
+    ((u128::from(half(1)) << 64) | u128::from(half(2))).max(1)
+}
 const IMAGE_TYPES: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -25,9 +51,9 @@ pub enum NodeBody {
     /// are written without it; those stay `Other`).
     Thinking { text: String, truncated: bool },
     /// (id, tool, target)
-    ToolUses(Vec<(String, String, String)>),
+    ToolUses(Vec<(Id, String, String)>),
     /// (tool_use_id, is_error, images)
-    ToolResults(Vec<(String, bool, Vec<ImageRef>)>),
+    ToolResults(Vec<(Id, bool, Vec<ImageRef>)>),
     CompactBoundary,
     /// A line the system wrote into the conversation (a background task
     /// finished): its summary, empty when it has none.
@@ -43,16 +69,16 @@ pub enum NodeBody {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Node {
-    pub uuid: String,
-    pub parent: Option<String>,
-    pub logical_parent: Option<String>,
+    pub uuid: Id,
+    pub parent: Option<Id>,
+    pub logical_parent: Option<Id>,
     pub body: NodeBody,
     pub at_ms: i64,
     /// Byte offset of the line; orders nodes in file order.
     pub offset: u64,
     /// `message.id` of an assistant line. Claude Code writes each content
     /// block of one API message on its own line, all with this id.
-    pub message_id: Option<String>,
+    pub message_id: Option<Id>,
 }
 
 pub(super) fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
@@ -260,7 +286,7 @@ fn user_body(offset: u64, content: &Value) -> NodeBody {
         let mut out = Vec::new();
         for b in blocks {
             if s(b, "type") == Some("tool_result") {
-                let id = s(b, "tool_use_id").unwrap_or("").to_string();
+                let id = id_of(s(b, "tool_use_id").unwrap_or(""));
                 let err = flag(b, "is_error");
                 let imgs = match b.get("content").and_then(Value::as_array) {
                     Some(inner) => refs_of(offset, &mut ord, inner),
@@ -368,13 +394,13 @@ fn assistant_body(content: &Value) -> NodeBody {
             _ => NodeBody::Other,
         };
     };
-    let uses: Vec<(String, String, String)> = blocks
+    let uses: Vec<(Id, String, String)> = blocks
         .iter()
         .filter(|b| s(b, "type") == Some("tool_use"))
         .map(|b| {
             let name = s(b, "name").unwrap_or("");
             let input = b.get("input").unwrap_or(&Value::Null);
-            (s(b, "id").unwrap_or("").to_string(), name.to_string(), tool_target(name, input))
+            (id_of(s(b, "id").unwrap_or("")), name.to_string(), tool_target(name, input))
         })
         .collect();
     let texts: Vec<&str> = blocks
@@ -408,7 +434,7 @@ fn assistant_body(content: &Value) -> NodeBody {
 /// a missing `uuid`, or a sidechain line; hidden lines become `Other`.
 pub fn parse_node(offset: u64, line: &str) -> Option<Node> {
     let v: Value = serde_json::from_str(line).ok()?;
-    let uuid = s(&v, "uuid")?.to_string();
+    let uuid = id_of(s(&v, "uuid")?);
     if flag(&v, "isSidechain") {
         return None;
     }
@@ -428,15 +454,15 @@ pub fn parse_node(offset: u64, line: &str) -> Option<Node> {
     };
     Some(Node {
         uuid,
-        parent: s(&v, "parentUuid").map(str::to_string),
-        logical_parent: s(&v, "logicalParentUuid").map(str::to_string),
+        parent: s(&v, "parentUuid").map(id_of),
+        logical_parent: s(&v, "logicalParentUuid").map(id_of),
         body,
         at_ms: s(&v, "timestamp")
             .and_then(|t| DateTime::parse_from_rfc3339(t).ok())
             .map_or(0, |t| t.timestamp_millis()),
         offset,
         message_id: match s(&v, "type") {
-            Some("assistant") => v.get("message").and_then(|m| s(m, "id")).map(str::to_string),
+            Some("assistant") => v.get("message").and_then(|m| s(m, "id")).map(id_of),
             _ => None,
         },
     })

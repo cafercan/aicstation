@@ -1,7 +1,7 @@
 //! A [`Conversation`]: the current branch of one transcript, kept up to
 //! date as lines are appended.
 use super::items::{current_chain, group, shown_nodes, ConvItem, ConvPage, Link};
-use super::parse::{parse_node, Node, NodeBody};
+use super::parse::{parse_node, Id, Node, NodeBody};
 use crate::transcript::TranscriptReader;
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -23,13 +23,13 @@ fn next_epoch() -> u32 {
 pub struct Conversation {
     path: PathBuf,
     reader: TranscriptReader,
-    nodes: HashMap<String, Node>,
+    nodes: HashMap<Id, Node>,
     /// Parents (and logical parents) named by stored nodes but not stored
     /// yet: one arriving can extend the chain of a node already shown.
-    missing: HashSet<String>,
-    leaf: Option<String>,
+    missing: HashSet<Id>,
+    leaf: Option<Id>,
     /// Uuids of the displayed nodes, in file order.
-    shown: Vec<String>,
+    shown: Vec<Id>,
     items: Vec<ConvItem>,
     pub(super) images: HashSet<(u64, u32)>,
     epoch: u32,
@@ -87,15 +87,14 @@ impl Conversation {
         for n in fresh {
             changed |= n.body != NodeBody::Other || self.missing.remove(&n.uuid);
             if n.body != NodeBody::Other {
-                self.leaf = Some(n.uuid.clone());
+                self.leaf = Some(n.uuid);
             }
-            for p in [&n.parent, &n.logical_parent].into_iter().flatten() {
-                if !self.nodes.contains_key(p) && *p != n.uuid {
-                    self.missing.insert(p.clone());
+            for p in [n.parent, n.logical_parent].into_iter().flatten() {
+                if !self.nodes.contains_key(&p) && p != n.uuid {
+                    self.missing.insert(p);
                 }
             }
-            let uuid = n.uuid.clone();
-            if let Some(old) = self.nodes.insert(uuid, n) {
+            if let Some(old) = self.nodes.insert(n.uuid, n) {
                 changed |= old.body != NodeBody::Other;
             }
         }
@@ -110,13 +109,13 @@ impl Conversation {
         {
             self.rebuilds += 1;
         }
-        let shown = shown_nodes(&self.nodes, current_chain(&self.nodes, self.leaf.as_deref()));
+        let shown = shown_nodes(&self.nodes, current_chain(&self.nodes, self.leaf));
         // Hidden nodes take no part in the prefix check below: one joining
         // the middle (a side line of a shown API message) shows nothing.
-        let uuids: Vec<String> = shown
+        let uuids: Vec<Id> = shown
             .iter()
             .filter_map(|l| match l {
-                Link::Node(n) if n.body != NodeBody::Other => Some(n.uuid.clone()),
+                Link::Node(n) if n.body != NodeBody::Other => Some(n.uuid),
                 _ => None,
             })
             .collect();
