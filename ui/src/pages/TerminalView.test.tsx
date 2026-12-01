@@ -3,7 +3,8 @@ import { afterEach, expect, test, vi } from "vitest";
 
 const resizeTerminal = vi.fn();
 vi.mock("../terminal/store", () => ({ resizeTerminal: (...a: unknown[]) => resizeTerminal(...a), setFontSize: vi.fn() }));
-vi.mock("../terminal/render", () => ({ enableWebgl: vi.fn() }));
+const gpu = vi.hoisted(() => ({ shown: vi.fn(), hidden: vi.fn() }));
+vi.mock("../terminal/render", () => ({ gpuRenderer: vi.fn(() => gpu) }));
 
 import TerminalView from "./TerminalView";
 import { focusSearch } from "../shortcuts/bus";

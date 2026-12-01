@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { copyText, pasteFromClipboard, rightClickAction, type ClipboardLike } from "./clipboard";
 import { attachInput, type InputTerm } from "./input";
-import { enableWebgl } from "./render";
+import { enableWebgl, gpuRenderer } from "./render";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -192,16 +192,65 @@ test("WebGL yüklenir; bağlam kaybında atılır (DOM render'a döner)", () => 
   let lose: () => void = () => {};
   const addon = { onContextLoss: (cb: () => void) => { lose = cb; return { dispose() {} }; }, dispose: vi.fn() };
   const term = { loadAddon: vi.fn() };
-  expect(enableWebgl(term, () => addon)).toBe(true);
+  const lost = vi.fn();
+  expect(enableWebgl(term, () => addon, lost)).toBe(addon);
   expect(term.loadAddon).toHaveBeenCalledWith(addon);
   lose();
   expect(addon.dispose).toHaveBeenCalled();
+  expect(lost).toHaveBeenCalled();
 });
 
 test("WebGL yüklenemezse çökmeden varsayılan render'da kalır", () => {
   const term = { loadAddon: vi.fn(() => { throw new Error("no webgl2"); }) };
   const addon = { onContextLoss: () => ({ dispose() {} }), dispose: vi.fn() };
-  expect(enableWebgl(term, () => addon)).toBe(false);
+  expect(enableWebgl(term, () => addon)).toBeNull();
   expect(addon.dispose).toHaveBeenCalled();
-  expect(enableWebgl({ loadAddon: vi.fn() }, () => { throw new Error("ctor"); })).toBe(false);
+  expect(enableWebgl({ loadAddon: vi.fn() }, () => { throw new Error("ctor"); })).toBeNull();
+});
+
+function fakeGpu() {
+  const made: { dispose: ReturnType<typeof vi.fn>; lose: () => void }[] = [];
+  const create = () => {
+    const a = { lose: () => {}, dispose: vi.fn(), onContextLoss(cb: () => void) { a.lose = cb; return { dispose() {} }; } };
+    made.push(a);
+    return a;
+  };
+  return { made, create };
+}
+
+test("gizli terminal WebGL bağlamını süre dolunca bırakır, gösterilince yeniden alır", () => {
+  vi.useFakeTimers();
+  try {
+    const { made, create } = fakeGpu();
+    const g = gpuRenderer({ loadAddon: vi.fn() }, create, 1000);
+    g.shown();
+    g.shown(); // twice (StrictMode): one renderer
+    expect(made).toHaveLength(1);
+    g.hidden();
+    vi.advanceTimersByTime(500);
+    g.shown(); // back before the delay: kept
+    g.hidden();
+    vi.advanceTimersByTime(1000);
+    expect(made[0].dispose).toHaveBeenCalled();
+    expect(g.active).toBe(false);
+    g.shown();
+    expect(made).toHaveLength(2);
+    expect(g.active).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("kaybolan bağlam bir sonraki gösterimde yenilenir; hiç yüklenemeyen WebGL yeniden denenmez", () => {
+  const { made, create } = fakeGpu();
+  const g = gpuRenderer({ loadAddon: vi.fn() }, create);
+  g.shown();
+  made[0].lose();
+  expect(g.active).toBe(false);
+  g.shown();
+  expect(made).toHaveLength(2);
+  let tries = 0;
+  const bad = gpuRenderer({ loadAddon: vi.fn() }, () => { tries++; throw new Error("no webgl2"); });
+  bad.shown(); bad.hidden(); bad.shown();
+  expect(tries).toBe(1);
 });

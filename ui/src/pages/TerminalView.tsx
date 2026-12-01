@@ -6,7 +6,7 @@ import { activeScheme, useAppearance } from "../terminal/appearance";
 import { SCHEMES } from "../terminal/schemes";
 import { attachInput } from "../terminal/input";
 import { DEFAULT_FONT_SIZE, fontSizeAfter } from "../terminal/keys";
-import { enableWebgl } from "../terminal/render";
+import { gpuRenderer } from "../terminal/render";
 import SearchBar from "../terminal/SearchBar";
 import { registerSearchFocus } from "../shortcuts/bus";
 import { useTheme } from "../theme";
@@ -27,8 +27,13 @@ interface Props {
   session?: SessionCard;
 }
 
-/** Terminals that already got a renderer decision (StrictMode runs effects twice). */
-const gpuTried = new WeakSet<Terminal>();
+/** Each terminal's WebGL renderer, held while it is on screen. */
+const gpus = new WeakMap<Terminal, ReturnType<typeof gpuRenderer>>();
+function gpuOf(term: Terminal): ReturnType<typeof gpuRenderer> {
+  let g = gpus.get(term);
+  if (!g) { g = gpuRenderer(term); gpus.set(term, g); }
+  return g;
+}
 
 /** fit + pty_resize at most this often while a split divider is dragged. */
 const RESIZE_MS = 80;
@@ -56,10 +61,13 @@ export default function TerminalView({ entry, visible, pane, active = true, onAc
 
   useEffect(() => {
     if (!visible) return;
-    // The WebGL renderer is created once the element has a real size.
-    if (!gpuTried.has(entry.term)) { gpuTried.add(entry.term); enableWebgl(entry.term); }
+    // The WebGL renderer is created once the element has a real size, and
+    // given back a while after the terminal is hidden.
+    const gpu = gpuOf(entry.term);
+    gpu.shown();
     resizeTerminal(entry);
     if (active) entry.term.focus();
+    return () => gpu.hidden();
   }, [visible, active, entry]);
 
   // Ctrl+Shift+F on a terminal page opens this pane's search bar.
