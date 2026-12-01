@@ -15,6 +15,7 @@ mod shell;
 mod statusline;
 mod toast;
 mod tray;
+mod webview_mem;
 #[cfg(windows)]
 mod wt;
 
@@ -67,15 +68,19 @@ fn should_send(on_screen: bool, unchanged: bool, since_sent: Duration) -> bool {
 ///
 /// The webview is also told when the window goes off or on screen: WebView2
 /// keeps `document.hidden` false for a window hidden to the tray, so the UI
-/// cannot see it by itself and would keep polling.
+/// cannot see it by itself and would keep polling. Off screen, WebView2 is
+/// also asked to keep less memory.
 fn emit_snapshot(app: &tauri::AppHandle, st: &mut SendState) {
     let snap = app.state::<AppState>().refresh();
     let live: std::collections::HashSet<String> = snap.sessions.iter().map(|s| s.session_id.clone()).collect();
     app.state::<pty::PtyManager>().observe_live(&live);
     let win = notifier::WinState::read(app);
     let on_screen = win.on_screen();
-    if st.on_screen != Some(on_screen) && app.emit("main-on-screen", on_screen).is_ok() {
-        st.on_screen = Some(on_screen);
+    if st.on_screen != Some(on_screen) {
+        webview_mem::set_off_screen(app, !on_screen);
+        if app.emit("main-on-screen", on_screen).is_ok() {
+            st.on_screen = Some(on_screen);
+        }
     }
     let (unchanged, since) = st.sent.as_ref().map_or((false, Duration::MAX), |s| (s.snap == snap, s.at.elapsed()));
     if should_send(on_screen, unchanged, since) && app.emit("snapshot", &snap).is_ok() {
