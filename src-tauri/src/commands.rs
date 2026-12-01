@@ -40,6 +40,15 @@ pub struct HistoryView {
     pub live: Vec<LiveCost>,
 }
 
+/// The dashboard's "today" tile: `HistoryView`'s today fields without the rows.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TodayTotals {
+    pub today_cost: f64,
+    pub today_tokens: u64,
+    pub today_complete: bool,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LiveCost {
@@ -334,21 +343,33 @@ impl AppState {
             (ids, c.day, c.live_cost, rows, live_tokens)
         });
         let rows = lock(&self.history_rows);
-        let (closed_cost, today_complete) = cost_on_rows(rows.iter(), day, &live);
-        let closed_tokens: u64 = rows
-            .iter()
-            .filter(|r| !live.contains(&r.session_id))
-            .filter_map(|r| r.summary.as_ref())
-            .map(|s| s.tokens_by_day.get(&day).copied().unwrap_or(0))
-            .sum();
+        let today = today_on_rows(&rows, day, &live, live_cost, live_tokens);
         HistoryView {
             rows: rows.iter().filter(|r| !live.contains(&r.session_id)).cloned().collect(),
-            today_cost: closed_cost + live_cost,
-            today_tokens: closed_tokens + live_tokens,
-            today_complete,
+            today_cost: today.today_cost,
+            today_tokens: today.today_tokens,
+            today_complete: today.today_complete,
             indexing: self.is_indexing(),
             live: live_rows,
         }
+    }
+
+    /// `get_history`'s today fields alone: no row is copied, so the dashboard
+    /// can poll it cheaply however long the history is.
+    pub fn today_totals(&self) -> TodayTotals {
+        let (live, day, live_cost, live_tokens) = self.fresh_cache(|c| {
+            let ids: HashSet<String> = c.snap.sessions.iter().map(|s| s.session_id.clone()).collect();
+            // The same sessions as get_history's `live` rows.
+            let tokens: u64 = c
+                .snap
+                .sessions
+                .iter()
+                .filter(|s| c.live_by_day.contains_key(&s.session_id))
+                .filter_map(|s| c.live_tokens_by_day.get(&s.session_id)?.get(&c.day).copied())
+                .sum();
+            (ids, c.day, c.live_cost, tokens)
+        });
+        today_on_rows(&lock(&self.history_rows), day, &live, live_cost, live_tokens)
     }
 
     /// Today's local date and estimated cost across closed and live sessions,
@@ -918,9 +939,28 @@ pub fn cancel_search(state: tauri::State<'_, AppState>, generation: u32) {
     state.cancel_search(generation);
 }
 
+/// Today's totals: the closed sessions from the published rows (live ones
+/// skipped) plus the live sessions' share from the monitor.
+fn today_on_rows(rows: &[HistoryRow], day: chrono::NaiveDate, live: &HashSet<String>, live_cost: f64, live_tokens: u64) -> TodayTotals {
+    let (closed_cost, today_complete) = cost_on_rows(rows.iter(), day, live);
+    let closed_tokens: u64 = rows
+        .iter()
+        .filter(|r| !live.contains(&r.session_id))
+        .filter_map(|r| r.summary.as_ref())
+        .map(|s| s.tokens_by_day.get(&day).copied().unwrap_or(0))
+        .sum();
+    TodayTotals { today_cost: closed_cost + live_cost, today_tokens: closed_tokens + live_tokens, today_complete }
+}
+
 #[tauri::command(async)]
 pub fn get_history(state: tauri::State<'_, AppState>) -> HistoryView {
     state.get_history()
+}
+
+/// The dashboard's today tile; `get_history` stays for the History page.
+#[tauri::command(async)]
+pub fn get_today(state: tauri::State<'_, AppState>) -> TodayTotals {
+    state.today_totals()
 }
 
 /// "Sekmeye git" for a session in a Windows Terminal tab: brings its window
@@ -1236,6 +1276,13 @@ mod tests {
         let one = hv.rows[0].summary.as_ref().unwrap().cost_usd;
         assert!(one > 0.0);
         assert!((hv.today_cost - 2.0 * one).abs() < 1e-9, "{} vs 2 x {one}", hv.today_cost);
+        // The dashboard's row-free command agrees with the full view.
+        let today = state.today_totals();
+        assert_eq!(
+            today,
+            TodayTotals { today_cost: hv.today_cost, today_tokens: hv.today_tokens, today_complete: hv.today_complete }
+        );
+        assert!(today.today_tokens > 0);
         // The live session's per-day cost comes along for the charts, with its folder and model.
         assert_eq!(hv.live.len(), 1);
         let live = &hv.live[0];

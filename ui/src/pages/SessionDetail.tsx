@@ -144,8 +144,16 @@ export default function SessionDetailPage({ sessionId, onBack, onTerminal, live 
     };
     wakeRef.current = () => { done = false; load(); };
     load();
+    // The detail only changes with this session's card (its agents count in
+    // its tokens, cost and agent counters), so other sessions' activity and
+    // unchanged heartbeats skip the backend's full rebuild.
+    let seen: string | undefined;
     onSnapshot((s) => {
-      liveRef.current = s.sessions.some((c) => c.sessionId === sessionId);
+      const card = s.sessions.find((c) => c.sessionId === sessionId);
+      liveRef.current = card !== undefined;
+      const sig = card ? JSON.stringify(card) : "";
+      if (sig === seen) return;
+      seen = sig;
       if (liveRef.current) done = false;
       load();
     })

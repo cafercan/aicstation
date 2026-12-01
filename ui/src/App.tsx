@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
-  getHistory, getSnapshot, hideToTray, onNavigate, onSnapshot, onTrayQuit, openSystemTerminal, setFocusContext,
-  type HistoryView, type Snapshot,
+  getSnapshot, getToday, hideToTray, onNavigate, onSnapshot, onTrayQuit, openSystemTerminal, setFocusContext,
+  type Snapshot, type TodayTotals,
 } from "./api";
 import { useRemoteOpen } from "./components/RemoteMark";
+import { isOnScreen, subscribeOnScreen, watchOnScreen } from "./onScreen";
 import SessionTabs from "./components/SessionTabs";
 import Sidebar, { SideRail, sidebarOpen, type SessionTab, type View } from "./components/Sidebar";
 import StatusBar from "./components/StatusBar";
@@ -51,22 +52,37 @@ export default function App() {
   const t = useT();
   const [view, setView] = useState<View>("dashboard");
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY);
-  const [history, setHistory] = useState<HistoryView | null>(null);
+  const [today, setToday] = useState<TodayTotals | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     let alive = true;
     let unlisten: (() => void) | undefined;
-    getSnapshot().then((s) => alive && setSnapshot(s)).catch(() => {});
+    const fetchSnapshot = () => { getSnapshot().then((s) => alive && setSnapshot(s)).catch(() => {}); };
+    fetchSnapshot();
     onSnapshot((s) => alive && setSnapshot(s))
       .then((u) => { if (alive) unlisten = u; else u(); })
       .catch(() => {});
-    const poll = () => getHistory().then((h) => alive && setHistory(h)).catch(() => {});
-    poll();
-    const hist = setInterval(poll, 5000);
+    // The backend sends no snapshots while the window is hidden or minimized:
+    // catch up at once when it is shown again.
+    let unwatch: (() => void) | undefined;
+    watchOnScreen().then((u) => { if (alive) unwatch = u; else u(); }).catch(() => {});
+    const unsub = subscribeOnScreen((on) => { if (on) fetchSnapshot(); });
     const tick = setInterval(() => setNow(Date.now()), 30000);
-    return () => { alive = false; unlisten?.(); clearInterval(hist); clearInterval(tick); };
+    return () => { alive = false; unlisten?.(); unwatch?.(); unsub(); clearInterval(tick); };
   }, []);
+
+  // The dashboard's today tile, polled only while the dashboard is on screen.
+  const onDashboard = view === "dashboard";
+  useEffect(() => {
+    if (!onDashboard) return;
+    let alive = true;
+    const poll = () => { if (isOnScreen()) getToday().then((d) => alive && setToday(d)).catch(() => {}); };
+    poll();
+    const id = setInterval(poll, 5000);
+    const unsub = subscribeOnScreen((on) => { if (on) poll(); });
+    return () => { alive = false; clearInterval(id); unsub(); };
+  }, [onDashboard]);
 
   // PTYs left over from before a webview reload have no handle here.
   useEffect(() => { void killOrphans(); }, []);
@@ -220,7 +236,7 @@ export default function App() {
 
   let page;
   if (view === "dashboard") {
-    page = <Dashboard snapshot={snapshot} history={history} now={now}
+    page = <Dashboard snapshot={snapshot} today={today} now={now}
       onOpen={openSession} onTerminal={(id) => setView({ terminal: id })} />;
   } else if (view === "history") {
     page = <History onOpen={openSession} onResume={onResume} live={snapshot.sessions}

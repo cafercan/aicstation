@@ -20,7 +20,7 @@ const LOOKUP_RETRY: Duration = Duration::from_secs(10);
 /// in over several ticks instead of delaying the first snapshot.
 pub const PUMP_BUDGET: u64 = 32 * 1024 * 1024;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionCard {
     pub session_id: String,
@@ -91,7 +91,7 @@ pub enum AdoptRefusal {
     AgentsRunning,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
     pub sessions: Vec<SessionCard>,

@@ -11,6 +11,7 @@ const COMMANDS: &[&str] = &[
     "get_session_files",
     "get_conversation_image",
     "get_history",
+    "get_today",
     "open_folder",
     "pty_spawn",
     "pty_spawn_resume",

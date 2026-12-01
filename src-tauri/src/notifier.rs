@@ -92,13 +92,35 @@ impl Notifier {
         Ok(())
     }
 
-    fn focused_sessions(&self, app: &AppHandle) -> Vec<String> {
+    fn focused_sessions(&self, win: WinState) -> Vec<String> {
         let ctx = self.focus.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        let Some(w) = app.get_webview_window("main") else { return Vec::new() };
-        let visible = w.is_visible().unwrap_or(false);
-        let minimized = w.is_minimized().unwrap_or(false);
-        let focused = w.is_focused().unwrap_or(false);
-        suppressed(&ctx, visible, minimized, focused).to_vec()
+        suppressed(&ctx, win.visible, win.minimized, win.focused).to_vec()
+    }
+}
+
+/// The main window's state. Each getter is a round trip to the event loop,
+/// so the snapshot thread reads it once per tick and shares it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WinState {
+    pub visible: bool,
+    pub minimized: bool,
+    pub focused: bool,
+}
+
+impl WinState {
+    /// No window: everything false (nothing on screen).
+    pub fn read(app: &AppHandle) -> Self {
+        let Some(w) = app.get_webview_window("main") else { return Self::default() };
+        Self {
+            visible: w.is_visible().unwrap_or(false),
+            minimized: w.is_minimized().unwrap_or(false),
+            focused: w.is_focused().unwrap_or(false),
+        }
+    }
+
+    /// The user can see the window (focused or not).
+    pub fn on_screen(self) -> bool {
+        self.visible && !self.minimized
     }
 }
 
@@ -114,17 +136,18 @@ pub fn on_main_focus(app: &AppHandle, focused: bool) {
 /// The UI changed what it shows: close the notifications about the sessions
 /// now on screen, if the window is in front.
 pub fn withdraw_shown(app: &AppHandle) {
-    let shown = app.state::<Notifier>().focused_sessions(app);
+    let shown = app.state::<Notifier>().focused_sessions(WinState::read(app));
     if !shown.is_empty() {
         app.state::<Toaster>().withdraw(Some(&shown));
     }
 }
 
-/// After each snapshot: toasts for new alerts, then the tray.
-pub fn after_snapshot(app: &AppHandle, snap: &Snapshot) {
+/// After each snapshot: toasts for new alerts, then the tray. `win` is the
+/// main window's state read by the snapshot thread for this tick.
+pub fn after_snapshot(app: &AppHandle, snap: &Snapshot, win: WinState) {
     let settings = app.state::<SettingsStore>().get();
     let notifier = app.state::<Notifier>();
-    let focused = notifier.focused_sessions(app);
+    let focused = notifier.focused_sessions(win);
     let focused: Vec<&str> = focused.iter().map(String::as_str).collect();
     let alerts = notifier.detector.lock().unwrap_or_else(|e| e.into_inner()).observe(
         &snap.sessions,

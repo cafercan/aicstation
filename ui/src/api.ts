@@ -114,6 +114,9 @@ export interface LiveCost {
   tokensByDay?: Record<string, number>;
 }
 
+/** Rust `TodayTotals`. */
+export type TodayTotals = Pick<HistoryView, "todayCost" | "todayTokens" | "todayComplete">;
+
 export interface HistoryView {
   rows: HistoryRow[];
   todayCost: number;
@@ -220,6 +223,8 @@ export interface ConvImage {
 
 export const getSnapshot = () => invoke<Snapshot>("get_snapshot");
 export const getHistory = () => invoke<HistoryView>("get_history");
+/** The dashboard's today tile: `get_history`'s today fields, without the rows. */
+export const getToday = () => invoke<TodayTotals>("get_today");
 export const getSessionDetail = (sessionId: string) =>
   invoke<SessionDetail | null>("get_session_detail", { sessionId });
 export const getConversationPage = (sessionId: string, before?: number) =>

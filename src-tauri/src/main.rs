@@ -21,6 +21,7 @@ mod wt;
 use commands::AppState;
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use station_core::locate::claude_dir;
+use station_core::monitor::Snapshot;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
@@ -35,14 +36,52 @@ const INDEX_BUDGET: Duration = Duration::from_millis(50);
 const INDEX_IDLE: Duration = Duration::from_secs(1);
 const MAX_INDEX_PANICS: u32 = 3;
 
-/// Refreshes, lets the resume holds follow the live set, emits, then runs
-/// the notifications and the tray off the same snapshot.
-fn emit_snapshot(app: &tauri::AppHandle) {
+/// Longest gap between two snapshot events while the window is on screen,
+/// even when nothing changed.
+const HEARTBEAT: Duration = Duration::from_secs(10);
+
+/// The snapshot the webview last received, and when.
+struct Sent {
+    snap: Snapshot,
+    at: Instant,
+}
+
+/// What the snapshot thread remembers between ticks.
+#[derive(Default)]
+struct SendState {
+    sent: Option<Sent>,
+    /// The window's on-screen state last told to the webview.
+    on_screen: Option<bool>,
+}
+
+/// Whether the refreshed snapshot goes to the webview. A hidden or minimized
+/// window gets nothing (it catches up on the first tick on screen); otherwise
+/// only a changed snapshot, plus a heartbeat now and then.
+fn should_send(on_screen: bool, unchanged: bool, since_sent: Duration) -> bool {
+    on_screen && (!unchanged || since_sent >= HEARTBEAT)
+}
+
+/// Refreshes, lets the resume holds follow the live set, sends the snapshot
+/// to the webview when needed, then runs the notifications and the tray off
+/// the same snapshot (those run every tick, window shown or not).
+///
+/// The webview is also told when the window goes off or on screen: WebView2
+/// keeps `document.hidden` false for a window hidden to the tray, so the UI
+/// cannot see it by itself and would keep polling.
+fn emit_snapshot(app: &tauri::AppHandle, st: &mut SendState) {
     let snap = app.state::<AppState>().refresh();
     let live: std::collections::HashSet<String> = snap.sessions.iter().map(|s| s.session_id.clone()).collect();
     app.state::<pty::PtyManager>().observe_live(&live);
-    let _ = app.emit("snapshot", &snap);
-    notifier::after_snapshot(app, &snap);
+    let win = notifier::WinState::read(app);
+    let on_screen = win.on_screen();
+    if st.on_screen != Some(on_screen) && app.emit("main-on-screen", on_screen).is_ok() {
+        st.on_screen = Some(on_screen);
+    }
+    let (unchanged, since) = st.sent.as_ref().map_or((false, Duration::MAX), |s| (s.snap == snap, s.at.elapsed()));
+    if should_send(on_screen, unchanged, since) && app.emit("snapshot", &snap).is_ok() {
+        st.sent = Some(Sent { snap: snap.clone(), at: Instant::now() });
+    }
+    notifier::after_snapshot(app, &snap, win);
 }
 
 /// What the snapshot thread does next.
@@ -105,6 +144,7 @@ fn snapshot_loop(app: tauri::AppHandle, dir: PathBuf) {
     }
     let mut last_emit = Instant::now() - TICK;
     let mut changed = false;
+    let mut sent = SendState::default();
     loop {
         while rx.try_recv().is_ok() {
             changed = true;
@@ -113,7 +153,7 @@ fn snapshot_loop(app: tauri::AppHandle, dir: PathBuf) {
         let step = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             match decide(last_emit.elapsed(), changed) {
                 Action::Emit => {
-                    emit_snapshot(&app);
+                    emit_snapshot(&app, &mut sent);
                     last_emit = Instant::now();
                     changed = false;
                 }
@@ -351,6 +391,7 @@ fn main() {
             commands::remove_session_image,
             commands::get_conversation_image,
             commands::get_history,
+            commands::get_today,
             commands::open_folder,
             commands::pty_spawn,
             commands::pty_spawn_resume,
@@ -457,6 +498,21 @@ mod tests {
     fn loop_caps_emits_at_4hz_while_changes_keep_arriving() {
         assert_eq!(decide(MIN_GAP, true), Action::Emit);
         assert_eq!(decide(Duration::from_millis(100), true), Action::Wait(Duration::from_millis(150)));
+    }
+
+    #[test]
+    fn snapshot_sent_only_when_changed_or_heartbeat_due() {
+        let short = Duration::from_millis(250);
+        assert!(should_send(true, false, short), "changed");
+        assert!(!should_send(true, true, short), "unchanged, heartbeat not due");
+        assert!(should_send(true, true, HEARTBEAT), "heartbeat");
+        assert!(should_send(true, false, Duration::MAX), "first send");
+    }
+
+    #[test]
+    fn nothing_sent_while_window_is_off_screen() {
+        assert!(!should_send(false, false, Duration::MAX));
+        assert!(!should_send(false, true, HEARTBEAT));
     }
 
     #[test]

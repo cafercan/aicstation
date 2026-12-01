@@ -58,7 +58,7 @@ beforeEach(() => {
 
 test("Dashboard: arama kutusu ad/klasör/model süzer (Türkçe İ/ı duyarsız), boşsa 'uyan yok'", () => {
   const cards = [card("Işık", {}), card("web", { cwd: "D:\\İş\\web" }), card("cli", { model: "Sonnet 5.5" })];
-  render(<Dashboard snapshot={snap(cards)} history={null} now={0} onOpen={() => {}} />);
+  render(<Dashboard snapshot={snap(cards)} today={null} now={0} onOpen={() => {}} />);
   const box = screen.getByLabelText("Ara: ad, klasör, model, branch");
   fireEvent.change(box, { target: { value: "is" } });
   expect(screen.getByText("Işık")).toBeTruthy();
@@ -76,7 +76,7 @@ test("Dashboard: durum çipleri bağımsız açılıp kapanır; süzgeç sayfa d
     card("a", { status: "busy" }), card("b", { status: "waiting" }), card("c", { status: "idle" }),
     card("d", { status: "shell" }),
   ];
-  const r = render(<Dashboard snapshot={snap(cards)} history={null} now={0} onOpen={() => {}} />);
+  const r = render(<Dashboard snapshot={snap(cards)} today={null} now={0} onOpen={() => {}} />);
   const chips = within(screen.getByRole("group", { name: "Durum filtresi" }));
   const waiting = chips.getByRole("button", { name: "onay bekliyor" });
   fireEvent.click(waiting);
@@ -84,14 +84,14 @@ test("Dashboard: durum çipleri bağımsız açılıp kapanır; süzgeç sayfa d
   expect(waiting.getAttribute("aria-pressed")).toBe("true");
   expect(["a", "b", "c", "d"].filter((id) => screen.queryByText(id))).toEqual(["b", "d"]);
   r.unmount();
-  render(<Dashboard snapshot={snap(cards)} history={null} now={0} onOpen={() => {}} />);
+  render(<Dashboard snapshot={snap(cards)} today={null} now={0} onOpen={() => {}} />);
   expect(["a", "b", "c", "d"].filter((id) => screen.queryByText(id))).toEqual(["b", "d"]);
   fireEvent.click(screen.getByRole("button", { name: "onay bekliyor" }));
   expect(["a", "b", "c", "d"].filter((id) => screen.queryByText(id))).toEqual(["d"]);
 });
 
 test("Ctrl+Shift+F hedefi: sayfanın arama kutusuna odaklanır", () => {
-  render(<Dashboard snapshot={snap([])} history={null} now={0} onOpen={() => {}} />);
+  render(<Dashboard snapshot={snap([])} today={null} now={0} onOpen={() => {}} />);
   expect(focusSearch()).toBe(true);
   expect(document.activeElement).toBe(screen.getByLabelText("Ara: ad, klasör, model, branch"));
 });
