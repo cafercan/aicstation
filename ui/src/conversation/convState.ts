@@ -25,3 +25,17 @@ export function applyPage(s: ConvState | null, p: ConvPage): ConvState {
 export const hasOlder = (s: ConvState): boolean => s.start > 0;
 
 export const lastIndex = (s: ConvState): number => (s.items.length ? s.start + s.items.length - 1 : 0);
+
+/** Items kept loaded while following the newest end (older ones load again on scroll). */
+export const MAX_LOADED = 500;
+
+/**
+ * Drops the oldest loaded items beyond `max` (they stay fetchable: the
+ * window just starts later). For a list following its newest end, so a long
+ * live session or a long scroll back does not keep every item in the page.
+ */
+export function trimOlder(s: ConvState, max = MAX_LOADED): ConvState {
+  const extra = s.items.length - max;
+  if (extra <= 0) return s;
+  return { ...s, start: s.start + extra, items: s.items.slice(extra) };
+}
