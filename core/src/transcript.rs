@@ -470,6 +470,11 @@ impl TranscriptReader {
         mut on_chunk: impl FnMut(u64) -> ControlFlow<()>,
         mut on_line: impl FnMut(u64, &str) -> ControlFlow<()>,
     ) -> io::Result<(bool, bool)> {
+        // Nothing appended: no open and no read buffer (most calls; live
+        // sessions and every agent file are polled each refresh).
+        if std::fs::metadata(&self.path)?.len() == self.offset {
+            return Ok((false, false));
+        }
         let mut file = File::open(&self.path)?;
         let len = file.metadata()?.len();
         if len < self.offset {

@@ -72,6 +72,66 @@ pub struct SessionStats {
 }
 
 impl SessionStats {
+    /// A copy without the usage dedupe state (up to 2 x 1024 message ids),
+    /// which only the original needs to apply further lines. Agent tree nodes
+    /// are rebuilt every refresh from cached stats, so they take this copy.
+    pub fn clone_shown(&self) -> Self {
+        let Self {
+            title,
+            cwd,
+            first_cwd,
+            cwds,
+            git_branch,
+            model,
+            requested_model,
+            tokens,
+            last_usage,
+            cost_usd,
+            cost_by_day,
+            tokens_by_day,
+            tool_calls,
+            tool_call_count,
+            first_at,
+            last_at,
+            changed_files,
+            permission_mode,
+            turn_output_tokens,
+            background,
+            queue,
+            settled_before,
+            skills,
+            seen_ids: _,
+            seen_order: _,
+        } = self;
+        Self {
+            title: title.clone(),
+            cwd: cwd.clone(),
+            first_cwd: first_cwd.clone(),
+            cwds: cwds.clone(),
+            git_branch: git_branch.clone(),
+            model: model.clone(),
+            requested_model: requested_model.clone(),
+            tokens: *tokens,
+            last_usage: *last_usage,
+            cost_usd: *cost_usd,
+            cost_by_day: cost_by_day.clone(),
+            tokens_by_day: tokens_by_day.clone(),
+            tool_calls: tool_calls.clone(),
+            tool_call_count: *tool_call_count,
+            first_at: *first_at,
+            last_at: *last_at,
+            changed_files: changed_files.clone(),
+            permission_mode: permission_mode.clone(),
+            turn_output_tokens: *turn_output_tokens,
+            background: background.clone(),
+            queue: queue.clone(),
+            settled_before: *settled_before,
+            skills: skills.clone(),
+            seen_ids: HashSet::new(),
+            seen_order: VecDeque::new(),
+        }
+    }
+
     /// The folder `claude --resume` must run in: the first recorded cwd whose
     /// Claude Code project-folder name is `project_dir` (the folder the
     /// transcript sits in). Usually the first cwd; a session that moved into a
@@ -371,6 +431,16 @@ mod tests {
         s.apply(&asst("", "claude-opus-5-5", None, u, vec![], at(10, 1)));
         s.apply(&asst("", "claude-opus-5-5", None, u, vec![], at(10, 2)));
         assert_eq!(s.tokens.input, 30);
+    }
+
+    #[test]
+    fn shown_copy_matches_except_for_the_dedupe_state() {
+        let mut s = SessionStats::default();
+        s.apply(&asst("m1", "claude-opus-5-5", None, usage(10, 20, 30, 40), vec![], at(10, 0)));
+        let shown = s.clone_shown();
+        assert_eq!(serde_json::to_value(&shown).unwrap(), serde_json::to_value(&s).unwrap());
+        assert!(shown.seen_ids.is_empty() && shown.seen_order.is_empty());
+        assert_eq!(s.seen_ids.len(), 1, "the original keeps deduplicating");
     }
 
     #[test]

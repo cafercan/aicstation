@@ -351,8 +351,9 @@ impl Monitor {
     }
 
     /// Finds the transcript for a live session (misses retried at most every
-    /// `LOOKUP_RETRY`), pumps new lines and returns the session's agent tree.
-    fn update_live(&mut self, id: &str, now: SystemTime) -> AgentTree {
+    /// `LOOKUP_RETRY`), pumps new lines and rebuilds the session's agent tree
+    /// into its state (`states[id].tree`; read it there, it is not copied).
+    fn update_live(&mut self, id: &str, now: SystemTime) {
         let st = self.states.entry(id.to_string()).or_insert_with(SessionState::new);
         if st.reader.is_none() {
             let due = st
@@ -366,15 +367,10 @@ impl Monitor {
             }
         }
         st.pump(self.pump_budget);
-        if st.reader.is_none() {
-            return AgentTree::default();
-        }
-        let tree = match self.locator.subagents_dir(id) {
-            Some(dir) => st.agents.build(&dir, true, now),
-            None => AgentTree::default(),
+        st.tree = match self.locator.subagents_dir(id) {
+            Some(dir) if st.reader.is_some() => st.agents.build(&dir, true, now),
+            _ => AgentTree::default(),
         };
-        st.tree = tree.clone();
-        tree
     }
 
     /// Cost on `day` of the sessions live at the last refresh (main transcript
@@ -471,15 +467,15 @@ impl Monitor {
         let mut cards = Vec::new();
         let (mut running, mut waiting) = (0u32, 0u32);
         for l in &live {
-            let tree = self.update_live(&l.session_id, now);
-            running += running_agents(&tree.roots);
+            self.update_live(&l.session_id, now);
             if l.status == SessionStatus::Waiting {
                 waiting += 1;
             }
             let st = self.states.get_mut(&l.session_id).expect("update_live made it");
             st.settle(l);
             let st = &*st;
-            cards.push(make_card(&l.session_id, Some(l), probe.terminal_pid(l.pid).or_else(|| probe.parent_pid(l.pid)), probe.host_kind(l.pid), &st.stats, st.transcript_bytes(), &tree));
+            running += running_agents(&st.tree.roots);
+            cards.push(make_card(&l.session_id, Some(l), probe.terminal_pid(l.pid).or_else(|| probe.parent_pid(l.pid)), probe.host_kind(l.pid), &st.stats, st.transcript_bytes(), &st.tree));
         }
         cards.sort_by(|a, b| {
             status_rank(&a.status)
@@ -522,8 +518,8 @@ impl Monitor {
             SessionStatus::Waiting => return Err(AdoptRefusal::Waiting),
             SessionStatus::Busy | SessionStatus::Other(_) => return Err(AdoptRefusal::Busy),
         }
-        let tree = self.update_live(session_id, now);
-        if agent_may_run(&tree.roots, now) {
+        self.update_live(session_id, now);
+        if agent_may_run(&self.states[session_id].tree.roots, now) {
             return Err(AdoptRefusal::AgentsRunning);
         }
         let project_dir = self.locator.transcript(session_id).and_then(|p| crate::history::project_dir_of(&p));
@@ -560,19 +556,19 @@ impl Monitor {
         let l = read_live_sessions(&self.claude_dir.join("sessions"), probe)
             .into_iter()
             .find(|l| l.session_id == session_id)?;
-        let tree = self.update_live(session_id, now);
+        self.update_live(session_id, now);
         let st = self.states.get_mut(session_id).expect("update_live made it");
         st.settle(&l);
         let st = &*st;
         let stats = &st.stats;
         Some(SessionDetail {
-            card: make_card(session_id, Some(&l), probe.terminal_pid(l.pid).or_else(|| probe.parent_pid(l.pid)), probe.host_kind(l.pid), stats, st.transcript_bytes(), &tree),
+            card: make_card(session_id, Some(&l), probe.terminal_pid(l.pid).or_else(|| probe.parent_pid(l.pid)), probe.host_kind(l.pid), stats, st.transcript_bytes(), &st.tree),
             first_cwd: stats.first_cwd.clone(),
             tokens: stats.tokens,
             tool_call_count: stats.tool_call_count,
             main_tool_calls: stats.tool_calls.iter().cloned().collect(),
-            changed_files: changed_files(stats, &tree),
-            tree,
+            changed_files: changed_files(stats, &st.tree),
+            tree: st.tree.clone(),
         })
     }
 
