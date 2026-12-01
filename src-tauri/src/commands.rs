@@ -2219,7 +2219,14 @@ mod tests {
 // the platform shell (see `shell.rs`). Unknown ids come back as Err.
 
 use crate::pty::{PtyInfo, PtyManager};
-use tauri::ipc::Channel;
+use tauri::ipc::{Channel, InvokeResponseBody};
+
+/// Terminal output as a raw body: the webview gets an ArrayBuffer. A
+/// `Channel<Vec<u8>>` would send JSON number arrays (about 3.5x the bytes,
+/// encoded here and parsed there for every read).
+fn raw_output(on_output: Channel<InvokeResponseBody>) -> impl Fn(&[u8]) -> bool + Send + 'static {
+    move |b| on_output.send(InvokeResponseBody::Raw(b.to_vec())).is_ok()
+}
 
 /// The launch of the shell chosen in the settings, resuming `resume` if set.
 fn chosen_launch(settings: &SettingsStore, resume: Option<&str>) -> Result<crate::integration::Launch, String> {
@@ -2254,7 +2261,7 @@ pub fn pty_spawn(
     state: tauri::State<'_, PtyManager>,
     cols: u16,
     rows: u16,
-    on_output: Channel<Vec<u8>>,
+    on_output: Channel<InvokeResponseBody>,
     on_exit: Channel<i32>,
     cwd: Option<String>,
 ) -> Result<PtyInfo, String> {
@@ -2266,7 +2273,7 @@ pub fn pty_spawn(
         rows,
         // A failed send means the webview side is gone (e.g. reload); the
         // manager then kills the orphaned terminal.
-        move |b| on_output.send(b.to_vec()).is_ok(),
+        raw_output(on_output),
         move |code| {
             let _ = on_exit.send(code);
         },
@@ -2287,7 +2294,7 @@ pub fn pty_spawn_resume(
     session_id: String,
     cols: u16,
     rows: u16,
-    on_output: Channel<Vec<u8>>,
+    on_output: Channel<InvokeResponseBody>,
     on_exit: Channel<i32>,
 ) -> Result<PtyInfo, String> {
     state.check_resume_terminal(&session_id)?;
@@ -2298,7 +2305,7 @@ pub fn pty_spawn_resume(
         &id,
         cols,
         rows,
-        move |b| on_output.send(b.to_vec()).is_ok(),
+        raw_output(on_output),
         move |code| {
             let _ = on_exit.send(code);
         },
@@ -2323,7 +2330,7 @@ pub fn adopt_session(
     session_id: String,
     cols: u16,
     rows: u16,
-    on_output: Channel<Vec<u8>>,
+    on_output: Channel<InvokeResponseBody>,
     on_exit: Channel<i32>,
 ) -> Result<PtyInfo, String> {
     if !is_session_id(&session_id) {
@@ -2347,7 +2354,7 @@ pub fn adopt_session(
             &id,
             cols,
             rows,
-            move |b| on_output.send(b.to_vec()).is_ok(),
+            raw_output(on_output),
             move |code| {
                 let _ = on_exit.send(code);
             },
