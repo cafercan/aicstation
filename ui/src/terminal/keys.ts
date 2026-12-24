@@ -13,6 +13,8 @@ export type KeyActionKind =
    * native `paste` event that xterm turns into a (bracketed) paste. */
   | "paste"
   | "search"
+  /** New line in the program's input box instead of a submit. */
+  | "newline"
   | FontAction;
 
 export type FontAction = "fontUp" | "fontDown" | "fontReset";
@@ -34,6 +36,7 @@ export const DEFAULT_FONT_SIZE = 13;
 
 /** What the combo means on keydown, ignoring the selection; null = not ours. */
 function comboOf(ev: KeyLike): Exclude<KeyActionKind, "pass" | "swallow"> | null {
+  if (ev.key === "Enter" && ev.shiftKey && !ev.ctrlKey && !ev.altKey && !ev.metaKey) return "newline";
   // Alt (AltGr is reported as Ctrl+Alt) and Meta combos type characters or
   // belong to the shell.
   if (!ev.ctrlKey || ev.altKey || ev.metaKey) return null;
@@ -62,7 +65,8 @@ function comboOf(ev: KeyLike): Exclude<KeyActionKind, "pass" | "swallow"> | null
 /**
  * Ctrl+C copies when there is a selection, otherwise ^C reaches the shell.
  * Ctrl+Shift+C always copies (no-op without selection). Ctrl+V / Ctrl+Shift+V
- * paste, Ctrl+F searches, Ctrl+= / Ctrl+- / Ctrl+0 change the font size.
+ * paste, Ctrl+F searches, Ctrl+= / Ctrl+- / Ctrl+0 change the font size,
+ * Shift+Enter is a new line.
  * Only keydown triggers an action; keypress/keyup of a handled combo are
  * swallowed so xterm never sees half of it.
  */

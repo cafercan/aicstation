@@ -64,6 +64,18 @@ test("Ctrl olmadan, AltGr (Ctrl+Alt) ile ya da Meta ile hiçbir şey yakalanmaz"
   expect(keyAction(k("r"), true)).toBe("pass");
 });
 
+test("Shift+Enter yeni satırdır; düz Enter ve Ctrl/Alt/Meta'lı Enter xterm'de kalır", () => {
+  const enter = (mods: Partial<KeyLike>) => k("Enter", { code: "Enter", ctrlKey: false, ...mods });
+  expect(keyAction(enter({ shiftKey: true }), false)).toBe("newline");
+  expect(keyAction(enter({ shiftKey: true, code: "NumpadEnter" }), true)).toBe("newline");
+  // xterm would send a second CR for the keypress.
+  expect(keyAction(enter({ shiftKey: true, type: "keypress" }), false)).toBe("swallow");
+  expect(keyAction(enter({}), false)).toBe("pass");
+  expect(keyAction(enter({ shiftKey: true, ctrlKey: true }), false)).toBe("pass");
+  expect(keyAction(enter({ shiftKey: true, altKey: true }), false)).toBe("pass");
+  expect(keyAction(enter({ shiftKey: true, metaKey: true }), false)).toBe("pass");
+});
+
 test("keydown dışındaki olaylar eylem tetiklemez ama yakalanan tuşlar xterm'e gitmez", () => {
   expect(keyAction(k("c", { type: "keypress" }), true)).toBe("swallow");
   expect(keyAction(k("v", { type: "keyup" }), false)).toBe("swallow");

@@ -174,7 +174,7 @@ license(s) named in the "Used" column.
 | serde_core | 1.0.229 | MIT OR Apache-2.0 | MIT |
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 | MIT |
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | MIT |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 | MIT |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | MIT |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 | MIT |
 | serde_spanned | 1.1.2 | MIT OR Apache-2.0 | MIT |
 | serde_with | 3.24.0 | MIT OR Apache-2.0 | MIT |
@@ -439,7 +439,7 @@ Packages:
 - serde_core 1.0.229 — Authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
 - serde_derive 1.0.229 — Authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
 - serde_derive_internals 0.29.1 — Authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
-- serde_json 1.0.154
+- serde_json 1.0.157
 - serde_repr 0.1.21 — Authors: David Tolnay <dtolnay@gmail.com>
 - serde_spanned 1.1.2 — Copyright Individual contributors; Copyright (c) Individual contributors
 - serde_with 3.24.0 — Copyright (c) 2015
