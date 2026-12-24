@@ -7,11 +7,34 @@ use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub const MAX_PTYS: usize = 32;
 pub const MAX_WRITE: usize = 64 * 1024;
+/// One read of terminal output, and the largest message to the webview.
+const READ_BUF: usize = 64 * 1024;
+/// How long output pieces are gathered into one webview message after the
+/// first one arrives (the delay a keystroke's echo can get).
+const COALESCE: Duration = Duration::from_millis(4);
+/// Output pieces queued for the webview before the reader waits.
+const PENDING_CHUNKS: usize = 256;
+
+/// The next message for the webview: the first queued piece plus those that
+/// arrive within `window` of it, up to `max` bytes (a piece is never split,
+/// so a message may exceed `max` by less than one piece). None once the
+/// reader has finished and everything was handed out.
+fn next_batch(rx: &mpsc::Receiver<Vec<u8>>, max: usize, window: Duration) -> Option<Vec<u8>> {
+    let mut batch = rx.recv().ok()?;
+    let deadline = Instant::now() + window;
+    while batch.len() < max {
+        match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+            Ok(more) => batch.extend_from_slice(&more),
+            Err(_) => break,
+        }
+    }
+    Some(batch)
+}
 /// Largest text `paste_payload` accepts, in bytes after cleaning.
 pub const MAX_PASTE: usize = 32 * 1024;
 // A payload (text plus the two 6-byte paste markers) fits one `write`.
@@ -523,23 +546,39 @@ impl PtyManager {
 
         let inner_r = Arc::clone(&self.inner);
         let reader_thread = std::thread::spawn(move || {
-            let mut buf = [0u8; 8192];
+            // The pseudo console hands out output in small pieces (often a
+            // line or less); one webview message per piece is what costs. A
+            // forwarder thread joins the pieces arriving close together into
+            // one message.
+            let (tx, rx) = mpsc::sync_channel::<Vec<u8>>(PENDING_CHUNKS);
+            let forwarder = std::thread::spawn(move || {
+                while let Some(batch) = next_batch(&rx, READ_BUF, COALESCE) {
+                    if !on_output(&batch) {
+                        // Nobody receives the output any more (webview reloaded):
+                        // kill the orphan; the wait thread still reports the exit.
+                        // Dropped here, not on the reader thread, which keeps
+                        // draining so closing the pseudo console cannot block on it.
+                        let entry = inner_r.lock().ok().and_then(|mut g| g.ptys.remove(&id));
+                        if let Some(mut e) = entry {
+                            let _ = e.killer.kill();
+                        }
+                        break;
+                    }
+                }
+            });
+            let mut buf = vec![0u8; READ_BUF];
+            let mut forwarding = true;
             loop {
                 match reader.read(&mut buf) {
                     Ok(0) | Err(_) => break,
-                    Ok(n) => {
-                        if !on_output(&buf[..n]) {
-                            // Nobody receives the output any more (webview reloaded):
-                            // kill the orphan; the wait thread still reports the exit.
-                            let entry = inner_r.lock().ok().and_then(|mut g| g.ptys.remove(&id));
-                            if let Some(mut e) = entry {
-                                let _ = e.killer.kill();
-                            }
-                            break;
-                        }
-                    }
+                    // The bounded queue holds the reader back (and so the
+                    // child) while the webview is behind.
+                    Ok(n) if forwarding => forwarding = tx.send(buf[..n].to_vec()).is_ok(),
+                    Ok(_) => {} // forwarder gone: drain until the console closes
                 }
             }
+            drop(tx);
+            let _ = forwarder.join();
         });
 
         let inner = Arc::clone(&self.inner);
@@ -673,6 +712,38 @@ mod tests {
     use std::ffi::OsString;
     use std::sync::mpsc;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn output_pieces_arriving_together_go_out_as_one_message() {
+        let (tx, rx) = mpsc::sync_channel(16);
+        for piece in [b"ab".to_vec(), b"cd".to_vec(), b"e".to_vec()] {
+            tx.send(piece).unwrap();
+        }
+        assert_eq!(next_batch(&rx, 1024, Duration::from_millis(50)).unwrap(), b"abcde");
+        drop(tx);
+        assert!(next_batch(&rx, 1024, Duration::from_millis(50)).is_none(), "reader done");
+    }
+
+    #[test]
+    fn a_message_stops_at_the_size_limit_between_pieces() {
+        let (tx, rx) = mpsc::sync_channel(16);
+        for _ in 0..4 {
+            tx.send(vec![1u8; 3]).unwrap();
+        }
+        assert_eq!(next_batch(&rx, 5, Duration::from_secs(5)).unwrap().len(), 6, "never splits a piece");
+        assert_eq!(next_batch(&rx, 5, Duration::from_secs(5)).unwrap().len(), 6);
+    }
+
+    #[test]
+    fn a_lone_piece_waits_only_the_window() {
+        let (tx, rx) = mpsc::sync_channel::<Vec<u8>>(16);
+        tx.send(b"x".to_vec()).unwrap();
+        let t = Instant::now();
+        assert_eq!(next_batch(&rx, 1024, Duration::from_millis(20)).unwrap(), b"x");
+        let took = t.elapsed();
+        assert!(took >= Duration::from_millis(20) && took < Duration::from_secs(2), "{took:?}");
+        drop(tx);
+    }
 
     const T: Duration = Duration::from_secs(20);
 

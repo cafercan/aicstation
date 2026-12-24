@@ -1,14 +1,14 @@
-import type { HistoryView, Snapshot } from "../api";
+import type { Snapshot, TodayTotals } from "../api";
 import { fmtEstCost, fmtTokens } from "../format";
 import { useT } from "../i18n";
 
-interface Props { snapshot: Snapshot; history: HistoryView | null }
+interface Props { snapshot: Snapshot; today: TodayTotals | null }
 
-export default function KpiRow({ snapshot, history }: Props) {
+export default function KpiRow({ snapshot, today }: Props) {
   const t = useT();
-  const ready = !!history && history.todayComplete;
-  const tokens = !history ? "?" : ready ? fmtTokens(history.todayTokens ?? 0) : t("kpi.computing");
-  const est = ready ? fmtEstCost(history.todayCost) : null;
+  const ready = !!today && today.todayComplete;
+  const tokens = !today ? "?" : ready ? fmtTokens(today.todayTokens ?? 0) : t("kpi.computing");
+  const est = ready ? fmtEstCost(today.todayCost) : null;
   const tiles: [string, string, string, string?][] = [
     ["open", String(snapshot.sessions.length), t("kpi.openSessions")],
     ["agents", String(snapshot.runningAgents), t("kpi.runningAgents")],

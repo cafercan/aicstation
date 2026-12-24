@@ -15,6 +15,7 @@
     "allow-get-session-files",
     "allow-get-conversation-image",
     "allow-get-history",
+    "allow-get-today",
     "allow-open-folder",
     "allow-pty-spawn",
     "allow-pty-spawn-resume",

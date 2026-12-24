@@ -97,6 +97,44 @@ test("iskelet: menü ve status bar görünür", async () => {
   await waitFor(() => expect(screen.getByText("0 açık oturum")).toBeTruthy());
 });
 
+test("dashboard yalnız bugün özetini ister; geçmiş tablosu çekilmez, başka sayfada sorgu durur", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    invoke.mockClear();
+    render(<App />);
+    const calls = (c: string) => invoke.mock.calls.filter(([x]) => x === c).length;
+    await waitFor(() => expect(calls("get_today")).toBe(1));
+    await act(async () => { vi.advanceTimersByTime(5000); });
+    expect(calls("get_today")).toBe(2);
+    expect(calls("get_history")).toBe(0);
+    fireEvent.click(screen.getByText("⚙ Ayarlar"));
+    await act(async () => { vi.advanceTimersByTime(15000); });
+    expect(calls("get_today")).toBe(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("pencere tepsideyken bugün özeti sorulmaz; gösterilince özet ve snapshot hemen çekilir", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    invoke.mockClear();
+    render(<App />);
+    const calls = (c: string) => invoke.mock.calls.filter(([x]) => x === c).length;
+    await waitFor(() => expect(calls("get_today")).toBe(1));
+    await waitFor(() => expect(events.get("main-on-screen")?.length).toBe(1));
+    await act(async () => { emitEvent("main-on-screen", false); });
+    await act(async () => { vi.advanceTimersByTime(15000); });
+    expect(calls("get_today")).toBe(1);
+    const snaps = calls("get_snapshot");
+    await act(async () => { emitEvent("main-on-screen", true); });
+    expect(calls("get_today")).toBe(2);
+    expect(calls("get_snapshot")).toBe(snaps + 1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("açılışta önceki sayfadan kalan PTY'ler kapatılır", async () => {
   render(<App />);
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("pty_kill", { id: 2 }));

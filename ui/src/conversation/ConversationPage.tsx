@@ -9,7 +9,7 @@ import { inputImages, type InputImage } from "./statusLine";
 import { useTerminalScreen } from "./useTerminalScreen";
 import { useConvFontSize } from "./convAppearance";
 import ConvItemView from "./ConvItemView";
-import { applyPage, hasOlder, lastIndex, type ConvState } from "./convState";
+import { applyPage, hasOlder, lastIndex, trimOlder, type ConvState } from "./convState";
 import ImageViewer from "./ImageViewer";
 import { quoteText } from "./quote";
 import QuoteMenu from "./QuoteMenu";
@@ -71,7 +71,9 @@ export default function ConversationPage({ sessionId, card, onShowTerminal, onTe
     const prev = convRef.current;
     // A new epoch (rewind, other branch) replaces the list: show its newest end.
     if (prev && prev.epoch !== p.epoch) { pinned.current = true; prepended.current = null; }
-    const next = applyPage(prev, p);
+    let next = applyPage(prev, p);
+    // Following the newest end: older items beyond the limit leave the page.
+    if (pinned.current && prepended.current === null) next = trimOlder(next);
     convRef.current = next;
     setConv(next);
   };

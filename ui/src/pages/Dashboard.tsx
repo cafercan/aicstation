@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { HistoryView, Snapshot } from "../api";
+import type { Snapshot, TodayTotals } from "../api";
 import KpiRow from "../components/KpiRow";
 import SessionCardView from "../components/SessionCard";
 import { STATUS_CHIPS, filterSessions } from "../filter";
@@ -12,7 +12,7 @@ import { terminalForPid } from "../terminal/store";
 
 interface Props {
   snapshot: Snapshot;
-  history: HistoryView | null;
+  today: TodayTotals | null;
   now: number;
   onOpen: (sessionId: string) => void;
   onTerminal?: (id: number) => void;
@@ -21,7 +21,7 @@ interface Props {
 /** Search text and status chips; in memory for the app session only. */
 const filterStore = createStore<{ query: string; chips: ReadonlySet<string> }>({ query: "", chips: new Set() });
 
-export default function Dashboard({ snapshot, history, now, onOpen, onTerminal }: Props) {
+export default function Dashboard({ snapshot, today, now, onOpen, onTerminal }: Props) {
   const t = useT();
   const f = filterStore.use();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -34,7 +34,7 @@ export default function Dashboard({ snapshot, history, now, onOpen, onTerminal }
   const cards = filterSessions(snapshot.sessions, f.query, f.chips);
   return (
     <div>
-      <KpiRow snapshot={snapshot} history={history} />
+      <KpiRow snapshot={snapshot} today={today} />
       <div className="filters">
         <input ref={searchRef} type="search" value={f.query} aria-label={t("filter.searchLabel")}
           placeholder={t("filter.searchPlaceholder")} onChange={(e) => filterStore.set({ ...f, query: e.target.value })} />

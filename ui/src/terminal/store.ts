@@ -93,7 +93,7 @@ const NO_LINKS = { activate: () => {} };
 /** Spawns in flight; `killOrphans` must not kill a PTY whose id is not known yet. */
 let spawning = 0;
 
-type Spawn = (cols: number, rows: number, onOutput: Channel<number[]>, onExit: Channel<number>) => Promise<PtyInfo>;
+type Spawn = (cols: number, rows: number, onOutput: Channel<ArrayBuffer>, onExit: Channel<number>) => Promise<PtyInfo>;
 
 /** Starts a shell PTY; the xterm instance lives here so it survives tab switches. */
 /** New terminal with the chosen shell, in the home folder or in `cwd` (a known session's folder, named after it). */
@@ -144,9 +144,10 @@ async function startTerminal(spawn: Spawn, title?: TerminalTitle): Promise<Termi
   // never read it.
   term.loadAddon(new ClipboardAddon(undefined, osc52Clipboard()));
 
-  const onOutput = new Channel<number[]>();
+  // Raw bytes from the backend (an ArrayBuffer, not a JSON number array).
+  const onOutput = new Channel<ArrayBuffer>();
   const onExit = new Channel<number>();
-  onOutput.onmessage = (arr) => term.write(new Uint8Array(arr));
+  onOutput.onmessage = (buf) => term.write(new Uint8Array(buf));
   let id = -1;
   let exited = false;
   onExit.onmessage = () => { exited = true; if (id >= 0) removeEntry(id); };

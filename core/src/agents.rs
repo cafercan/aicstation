@@ -279,7 +279,7 @@ impl AgentCache {
             ReadEvent::Entry(e) => stats.apply(&e),
         });
         let meta = c.meta.clone();
-        let stats = c.stats.clone();
+        let stats = c.stats.clone_shown();
         let mtime = fs::metadata(jsonl).and_then(|m| m.modified()).ok();
         let state = if meta.finished || !session_live {
             AgentState::Finished

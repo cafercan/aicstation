@@ -160,8 +160,9 @@ test("terminalForPid: oturumun parentPid değeri bir PTY pid ise o terminal id",
 test("spawn: ESC[6n yanıtı pty_write ile iletilir, çıktı bayt olarak yazılır", async () => {
   await openTerminal();
   expect(invoke).toHaveBeenCalledWith("pty_spawn", expect.objectContaining({ cols: 80, rows: 24 }));
-  FakeChannel.all[0].onmessage([104, 105] as never);
+  FakeChannel.all[0].onmessage(new Uint8Array([104, 105]).buffer as never);
   expect(writes[0]).toBeInstanceOf(Uint8Array);
+  expect([...(writes[0] as Uint8Array)]).toEqual([104, 105]);
   dataCb("\x1b[1;1R");
   await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith("pty_write", { id: 7, data: "\x1b[1;1R" }));
 });

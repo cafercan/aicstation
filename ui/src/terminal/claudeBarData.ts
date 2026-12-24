@@ -5,12 +5,17 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { claudeStatus, gitDirty, type ClaudeStatus, type UsageWindow } from "../api";
 import { getLang, t, type Lang } from "../i18n";
+import { isOnScreen } from "../onScreen";
 import { onTestReset } from "../prefs";
 
 /** How often the status line data is read while a bar is shown. */
 export const STATUS_POLL_MS = 5_000;
-/** How often a bar asks whether its folder has uncommitted changes. */
-export const DIRTY_POLL_MS = 10_000;
+/**
+ * How often a bar asks whether its folder has uncommitted changes. Each ask
+ * may start `git status` (cached 10 s in the backend), which scans the whole
+ * work tree, so it is kept well above that cache.
+ */
+export const DIRTY_POLL_MS = 30_000;
 /** Cells of a usage meter. */
 export const METER_CELLS = 10;
 
@@ -30,7 +35,8 @@ function subscribe(l: () => void): () => void {
   listeners.add(l);
   if (listeners.size === 1) {
     void refreshClaudeStatus();
-    timer = setInterval(() => { void refreshClaudeStatus(); }, STATUS_POLL_MS);
+    // Not while the window is hidden; the next tick after showing catches up.
+    timer = setInterval(() => { if (isOnScreen()) void refreshClaudeStatus(); }, STATUS_POLL_MS);
   }
   return () => {
     listeners.delete(l);
@@ -56,7 +62,7 @@ export function useGitDirty(cwd: string): boolean | null {
     const ask = () => { gitDirty(cwd).then((d) => { if (live) setDirty(d); }, () => { if (live) setDirty(null); }); };
     setDirty(null);
     ask();
-    const id = setInterval(ask, DIRTY_POLL_MS);
+    const id = setInterval(() => { if (isOnScreen()) ask(); }, DIRTY_POLL_MS);
     return () => { live = false; clearInterval(id); };
   }, [cwd]);
   return dirty;

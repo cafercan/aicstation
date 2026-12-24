@@ -18,6 +18,10 @@ use std::time::{Duration, Instant, SystemTime};
 
 const MAX_ID_LEN: usize = 64;
 const CONV_CACHE: usize = 2;
+/// An open conversation not asked for this long is dropped (unless the UI
+/// shows its session); one opened again is read anew. A long transcript's
+/// parsed lines take tens of MB.
+pub const CONV_IDLE: Duration = Duration::from_secs(60);
 /// A cached snapshot older than this is recomputed by `get_snapshot` (guards
 /// against a stalled background thread).
 const SNAPSHOT_MAX_AGE: Duration = Duration::from_secs(3);
@@ -38,6 +42,15 @@ pub struct HistoryView {
     /// Cost per day of the live sessions (left out of `rows`), so the cost
     /// charts can count them on every day like `today_cost` does for today.
     pub live: Vec<LiveCost>,
+}
+
+/// The dashboard's "today" tile: `HistoryView`'s today fields without the rows.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TodayTotals {
+    pub today_cost: f64,
+    pub today_tokens: u64,
+    pub today_complete: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -101,6 +114,9 @@ pub struct AppState {
     /// outer lock only guards the list; each conversation has its own, so a
     /// long first read of one does not hold up the other.
     conversations: Mutex<Vec<(String, Arc<Mutex<Conversation>>)>>,
+    /// When each cached conversation was last asked for (see [`CONV_IDLE`]).
+    /// Locked after `conversations` when both are held.
+    conv_used: Mutex<HashMap<String, Instant>>,
 }
 
 /// Holds a session id in `AppState::adopting`; dropping it releases the id.
@@ -165,6 +181,7 @@ impl AppState {
             search_gen: AtomicU32::new(0),
             adopting: Mutex::new(HashSet::new()),
             conversations: Mutex::new(Vec::new()),
+            conv_used: Mutex::new(HashMap::new()),
         };
         state.publish_history();
         state
@@ -237,6 +254,7 @@ impl AppState {
                 })
             }
         };
+        lock(&self.conv_used).insert(id.to_string(), Instant::now());
         let mut conv = lock(&conv);
         if conv.update().is_err() {
             match locate().filter(|p| p != conv.path()) {
@@ -248,6 +266,15 @@ impl AppState {
             }
         }
         Ok(f(&conv))
+    }
+
+    /// Drops the cached conversations not asked for within `idle`, except
+    /// those of the sessions in `keep` (on screen in the UI).
+    pub fn drop_idle_conversations(&self, keep: &[String], idle: Duration) {
+        let mut cache = lock(&self.conversations);
+        let mut used = lock(&self.conv_used);
+        cache.retain(|(id, _)| keep.contains(id) || used.get(id).is_some_and(|t| t.elapsed() < idle));
+        used.retain(|id, _| cache.iter().any(|(i, _)| i == id));
     }
 
     pub fn conversation_page(&self, id: &str, before: Option<u32>) -> Result<ConvPage, String> {
@@ -334,21 +361,33 @@ impl AppState {
             (ids, c.day, c.live_cost, rows, live_tokens)
         });
         let rows = lock(&self.history_rows);
-        let (closed_cost, today_complete) = cost_on_rows(rows.iter(), day, &live);
-        let closed_tokens: u64 = rows
-            .iter()
-            .filter(|r| !live.contains(&r.session_id))
-            .filter_map(|r| r.summary.as_ref())
-            .map(|s| s.tokens_by_day.get(&day).copied().unwrap_or(0))
-            .sum();
+        let today = today_on_rows(&rows, day, &live, live_cost, live_tokens);
         HistoryView {
             rows: rows.iter().filter(|r| !live.contains(&r.session_id)).cloned().collect(),
-            today_cost: closed_cost + live_cost,
-            today_tokens: closed_tokens + live_tokens,
-            today_complete,
+            today_cost: today.today_cost,
+            today_tokens: today.today_tokens,
+            today_complete: today.today_complete,
             indexing: self.is_indexing(),
             live: live_rows,
         }
+    }
+
+    /// `get_history`'s today fields alone: no row is copied, so the dashboard
+    /// can poll it cheaply however long the history is.
+    pub fn today_totals(&self) -> TodayTotals {
+        let (live, day, live_cost, live_tokens) = self.fresh_cache(|c| {
+            let ids: HashSet<String> = c.snap.sessions.iter().map(|s| s.session_id.clone()).collect();
+            // The same sessions as get_history's `live` rows.
+            let tokens: u64 = c
+                .snap
+                .sessions
+                .iter()
+                .filter(|s| c.live_by_day.contains_key(&s.session_id))
+                .filter_map(|s| c.live_tokens_by_day.get(&s.session_id)?.get(&c.day).copied())
+                .sum();
+            (ids, c.day, c.live_cost, tokens)
+        });
+        today_on_rows(&lock(&self.history_rows), day, &live, live_cost, live_tokens)
     }
 
     /// Today's local date and estimated cost across closed and live sessions,
@@ -918,9 +957,28 @@ pub fn cancel_search(state: tauri::State<'_, AppState>, generation: u32) {
     state.cancel_search(generation);
 }
 
+/// Today's totals: the closed sessions from the published rows (live ones
+/// skipped) plus the live sessions' share from the monitor.
+fn today_on_rows(rows: &[HistoryRow], day: chrono::NaiveDate, live: &HashSet<String>, live_cost: f64, live_tokens: u64) -> TodayTotals {
+    let (closed_cost, today_complete) = cost_on_rows(rows.iter(), day, live);
+    let closed_tokens: u64 = rows
+        .iter()
+        .filter(|r| !live.contains(&r.session_id))
+        .filter_map(|r| r.summary.as_ref())
+        .map(|s| s.tokens_by_day.get(&day).copied().unwrap_or(0))
+        .sum();
+    TodayTotals { today_cost: closed_cost + live_cost, today_tokens: closed_tokens + live_tokens, today_complete }
+}
+
 #[tauri::command(async)]
 pub fn get_history(state: tauri::State<'_, AppState>) -> HistoryView {
     state.get_history()
+}
+
+/// The dashboard's today tile; `get_history` stays for the History page.
+#[tauri::command(async)]
+pub fn get_today(state: tauri::State<'_, AppState>) -> TodayTotals {
+    state.today_totals()
 }
 
 /// "Sekmeye git" for a session in a Windows Terminal tab: brings its window
@@ -1236,6 +1294,13 @@ mod tests {
         let one = hv.rows[0].summary.as_ref().unwrap().cost_usd;
         assert!(one > 0.0);
         assert!((hv.today_cost - 2.0 * one).abs() < 1e-9, "{} vs 2 x {one}", hv.today_cost);
+        // The dashboard's row-free command agrees with the full view.
+        let today = state.today_totals();
+        assert_eq!(
+            today,
+            TodayTotals { today_cost: hv.today_cost, today_tokens: hv.today_tokens, today_complete: hv.today_complete }
+        );
+        assert!(today.today_tokens > 0);
         // The live session's per-day cost comes along for the charts, with its folder and model.
         assert_eq!(hv.live.len(), 1);
         let live = &hv.live[0];
@@ -1870,6 +1935,23 @@ mod tests {
     }
 
     #[test]
+    fn idle_conversations_are_dropped_unless_on_screen() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = conv_state(tmp.path(), &[CONV_A, CONV_B]);
+        state.conversation_page(CONV_A, None).unwrap();
+        state.conversation_page(CONV_B, None).unwrap();
+        let ids = || lock(&state.conversations).iter().map(|(i, _)| i.clone()).collect::<Vec<_>>();
+        state.drop_idle_conversations(&[], Duration::from_secs(60));
+        assert_eq!(ids(), [CONV_B, CONV_A], "recently used");
+        state.drop_idle_conversations(&[CONV_A.to_string()], Duration::ZERO);
+        assert_eq!(ids(), [CONV_A], "the one on screen stays");
+        assert_eq!(lock(&state.conv_used).len(), 1);
+        // Opened again: read anew.
+        assert_eq!(state.conversation_page(CONV_B, None).unwrap().total, 1);
+        assert_eq!(ids(), [CONV_B, CONV_A]);
+    }
+
+    #[test]
     fn conversation_image_returns_a_shown_image() {
         let tmp = tempfile::tempdir().unwrap();
         let state = conv_state(tmp.path(), &[CONV_A]);
@@ -1902,7 +1984,11 @@ mod tests {
         let state = conv_state(tmp.path(), &[CONV_A]);
         let path = tmp.path().join("claude").join("projects").join("C--demo").join(format!("{CONV_A}.jsonl"));
         let epoch = state.conversation_page(CONV_A, None).unwrap().epoch;
-        // The transcript cannot be opened for a moment.
+        // A line is appended (with nothing new the file is not even opened),
+        // then the transcript cannot be opened for a moment.
+        let first = fs::read_to_string(&path).unwrap();
+        let line = r#"{"type":"user","uuid":"u2","parentUuid":"u1","timestamp":"2026-01-01T00:00:01Z","message":{"content":"more"}}"#;
+        fs::write(&path, format!("{first}{line}\n")).unwrap();
         use std::os::unix::fs::PermissionsExt;
         let mode = |m: u32| fs::set_permissions(&path, fs::Permissions::from_mode(m)).unwrap();
         mode(0o000);
@@ -1914,7 +2000,8 @@ mod tests {
         assert!(lock(&state.conversations).iter().any(|(i, _)| i == CONV_A), "cache entry dropped");
         mode(0o644);
         // Read on from where it was: the same epoch, nothing reloaded.
-        assert_eq!(state.conversation_page(CONV_A, None).unwrap().epoch, epoch);
+        let page = state.conversation_page(CONV_A, None).unwrap();
+        assert_eq!((page.epoch, page.total), (epoch, 2));
     }
 
     #[test]
@@ -2172,7 +2259,14 @@ mod tests {
 // the platform shell (see `shell.rs`). Unknown ids come back as Err.
 
 use crate::pty::{PtyInfo, PtyManager};
-use tauri::ipc::Channel;
+use tauri::ipc::{Channel, InvokeResponseBody};
+
+/// Terminal output as a raw body: the webview gets an ArrayBuffer. A
+/// `Channel<Vec<u8>>` would send JSON number arrays (about 3.5x the bytes,
+/// encoded here and parsed there for every read).
+fn raw_output(on_output: Channel<InvokeResponseBody>) -> impl Fn(&[u8]) -> bool + Send + 'static {
+    move |b| on_output.send(InvokeResponseBody::Raw(b.to_vec())).is_ok()
+}
 
 /// The launch of the shell chosen in the settings, resuming `resume` if set.
 fn chosen_launch(settings: &SettingsStore, resume: Option<&str>) -> Result<crate::integration::Launch, String> {
@@ -2207,7 +2301,7 @@ pub fn pty_spawn(
     state: tauri::State<'_, PtyManager>,
     cols: u16,
     rows: u16,
-    on_output: Channel<Vec<u8>>,
+    on_output: Channel<InvokeResponseBody>,
     on_exit: Channel<i32>,
     cwd: Option<String>,
 ) -> Result<PtyInfo, String> {
@@ -2219,7 +2313,7 @@ pub fn pty_spawn(
         rows,
         // A failed send means the webview side is gone (e.g. reload); the
         // manager then kills the orphaned terminal.
-        move |b| on_output.send(b.to_vec()).is_ok(),
+        raw_output(on_output),
         move |code| {
             let _ = on_exit.send(code);
         },
@@ -2240,7 +2334,7 @@ pub fn pty_spawn_resume(
     session_id: String,
     cols: u16,
     rows: u16,
-    on_output: Channel<Vec<u8>>,
+    on_output: Channel<InvokeResponseBody>,
     on_exit: Channel<i32>,
 ) -> Result<PtyInfo, String> {
     state.check_resume_terminal(&session_id)?;
@@ -2251,7 +2345,7 @@ pub fn pty_spawn_resume(
         &id,
         cols,
         rows,
-        move |b| on_output.send(b.to_vec()).is_ok(),
+        raw_output(on_output),
         move |code| {
             let _ = on_exit.send(code);
         },
@@ -2276,7 +2370,7 @@ pub fn adopt_session(
     session_id: String,
     cols: u16,
     rows: u16,
-    on_output: Channel<Vec<u8>>,
+    on_output: Channel<InvokeResponseBody>,
     on_exit: Channel<i32>,
 ) -> Result<PtyInfo, String> {
     if !is_session_id(&session_id) {
@@ -2300,7 +2394,7 @@ pub fn adopt_session(
             &id,
             cols,
             rows,
-            move |b| on_output.send(b.to_vec()).is_ok(),
+            raw_output(on_output),
             move |code| {
                 let _ = on_exit.send(code);
             },

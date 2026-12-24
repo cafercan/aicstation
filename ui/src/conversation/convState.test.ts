@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { ConvItem, ConvPage } from "../api";
-import { applyPage, hasOlder, lastIndex, type ConvState } from "./convState";
+import { applyPage, hasOlder, lastIndex, trimOlder, type ConvState } from "./convState";
 
 const a = (text: string): ConvItem => ({ kind: "assistant", text, truncated: false, atMs: 0 });
 const page = (epoch: number, start: number, total: number, ...texts: string[]): ConvPage =>
@@ -61,4 +61,16 @@ test("hasOlder and lastIndex", () => {
   const z = applyPage(null, page(1, 0, 0));
   expect(hasOlder(z)).toBe(false);
   expect(lastIndex(z)).toBe(0);
+});
+
+test("trimOlder keeps the newest items; the dropped ones stay fetchable as older", () => {
+  const s = applyPage(null, page(1, 10, 15, "k", "l", "m", "n", "o"));
+  expect(trimOlder(s, 10)).toBe(s);
+  const t = trimOlder(s, 2);
+  expect(t).toMatchObject({ epoch: 1, start: 13, total: 15 });
+  expect(texts(t)).toEqual(["n", "o"]);
+  expect(hasOlder(t)).toBe(true);
+  expect(lastIndex(t)).toBe(lastIndex(s));
+  // The next since page still lands after it.
+  expect(texts(applyPage(t, page(1, 14, 16, "o", "p")))).toEqual(["n", "o", "p"]);
 });

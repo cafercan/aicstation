@@ -135,18 +135,18 @@ test("kart tıklanınca onOpen çağrılır", () => {
 
 test('KPI bugünün token sayısı birincil, $ tahmini ikincil; tamamlanmadıysa "hesaplanıyor"', () => {
   const snap = { sessions: [card()], runningAgents: 2, waitingCount: 1 };
-  const { unmount } = render(<KpiRow snapshot={snap} history={{ rows: [], todayCost: 3.4216, todayTokens: 5, todayComplete: false, indexing: true }} />);
+  const { unmount } = render(<KpiRow snapshot={snap} today={{ todayCost: 3.4216, todayTokens: 5, todayComplete: false }} />);
   expect(screen.getByText("hesaplanıyor")).toBeTruthy();
   expect(screen.queryByText(/\$3/)).toBeNull();
   unmount();
-  const { unmount: u2 } = render(<KpiRow snapshot={snap} history={{ rows: [], todayCost: 3.4216, todayTokens: 182_400_000, todayComplete: true, indexing: false }} />);
+  const { unmount: u2 } = render(<KpiRow snapshot={snap} today={{ todayCost: 3.4216, todayTokens: 182_400_000, todayComplete: true }} />);
   const tile = screen.getByText("bugünkü token").closest(".kpi")!;
   expect(tile.querySelector("b")!.textContent).toBe("182,4M");
   const est = tile.querySelector(".est")!;
   expect(est.textContent).toBe("~$3.42 tah.");
   u2();
   // Unknown model: tokens but no cost, so no dollar part at all (no "$0").
-  render(<KpiRow snapshot={snap} history={{ rows: [], todayCost: 0, todayTokens: 950, todayComplete: true, indexing: false }} />);
+  render(<KpiRow snapshot={snap} today={{ todayCost: 0, todayTokens: 950, todayComplete: true }} />);
   const t3 = screen.getByText("bugünkü token").closest(".kpi")!;
   expect(t3.querySelector("b")!.textContent).toBe("950");
   expect(t3.querySelector(".est")).toBeNull();
@@ -369,7 +369,7 @@ test("dil değişince kart, KPI ve status bar yeniden çizilir", () => {
   const snap = { sessions: [card({ status: "shell", agentsTotal: 3, agentsFinished: 2, startedAtMs: 1_000 })], runningAgents: 1, waitingCount: 0 };
   render(<>
     <SessionCardView card={snap.sessions[0]} now={91_000} onOpen={() => {}} />
-    <KpiRow snapshot={snap} history={null} />
+    <KpiRow snapshot={snap} today={null} />
     <StatusBar sessions={snap.sessions} selectedId={null} />
   </>);
   expect(screen.getByText("komut çalıştırıyor")).toBeTruthy();

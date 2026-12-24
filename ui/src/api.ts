@@ -114,6 +114,9 @@ export interface LiveCost {
   tokensByDay?: Record<string, number>;
 }
 
+/** Rust `TodayTotals`. */
+export type TodayTotals = Pick<HistoryView, "todayCost" | "todayTokens" | "todayComplete">;
+
 export interface HistoryView {
   rows: HistoryRow[];
   todayCost: number;
@@ -220,6 +223,8 @@ export interface ConvImage {
 
 export const getSnapshot = () => invoke<Snapshot>("get_snapshot");
 export const getHistory = () => invoke<HistoryView>("get_history");
+/** The dashboard's today tile: `get_history`'s today fields, without the rows. */
+export const getToday = () => invoke<TodayTotals>("get_today");
 export const getSessionDetail = (sessionId: string) =>
   invoke<SessionDetail | null>("get_session_detail", { sessionId });
 export const getConversationPage = (sessionId: string, before?: number) =>
@@ -259,11 +264,11 @@ export interface PtyInfo { id: number; pid: number }
 
 /** Only the session id is sent; the backend validates it and finds the folder. */
 export const ptySpawnResume = (
-  sessionId: string, cols: number, rows: number, onOutput: Channel<number[]>, onExit: Channel<number>,
+  sessionId: string, cols: number, rows: number, onOutput: Channel<ArrayBuffer>, onExit: Channel<number>,
 ) => invoke<PtyInfo>("pty_spawn_resume", { sessionId, cols, rows, onOutput, onExit });
 /** Ends the idle external Claude and resumes the session in an app terminal; only the id is sent. */
 export const adoptSession = (
-  sessionId: string, cols: number, rows: number, onOutput: Channel<number[]>, onExit: Channel<number>,
+  sessionId: string, cols: number, rows: number, onOutput: Channel<ArrayBuffer>, onExit: Channel<number>,
 ) => invoke<PtyInfo>("adopt_session", { sessionId, cols, rows, onOutput, onExit });
 /**
  * Brings the session's Windows Terminal tab forward. Only the id is sent;

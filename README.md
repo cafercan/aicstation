@@ -211,6 +211,7 @@ closed session in its own folder.
   copy/paste.
 - Programs may set the clipboard with OSC 52 (Claude Code's fullscreen TUI
   copies its own mouse selection this way); they can never read it.
+- Shift+Enter adds a new line in Claude Code's input (it sends Alt+Enter).
 - Search with Ctrl+F. Change the font size with Ctrl+mouse wheel or
   Ctrl+= / Ctrl+-, and reset it with Ctrl+0.
 - **Open in Windows Terminal**: opens a new PowerShell tab in your home folder
@@ -289,8 +290,8 @@ has there, for example `.` and `,` on Turkish Q.
 | Ctrl+Shift+P | Command palette (actions, open sessions, terminals) |
 | Ctrl+Shift+/ | Shortcut help |
 
-Inside a terminal: Ctrl+C / Ctrl+V, Ctrl+Shift+C / Ctrl+Shift+V, Ctrl+F and
-Ctrl+= / Ctrl+- / Ctrl+0 work as described above.
+Inside a terminal: Ctrl+C / Ctrl+V, Ctrl+Shift+C / Ctrl+Shift+V, Shift+Enter,
+Ctrl+F and Ctrl+= / Ctrl+- / Ctrl+0 work as described above.
 
 ### Languages and themes
 

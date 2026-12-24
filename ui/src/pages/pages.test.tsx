@@ -6,12 +6,20 @@ const invoke = vi.fn();
 let snapshotCb: (() => void) | null = null;
 /** Session ids in the snapshot events the mock emits. */
 let snapIds: string[] = [];
+/** Each event's cards differ from the previous ones (transcript grew) unless frozen. */
+let snapFrozen = false;
+let snapBytes = 0;
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async (_n: string, cb: (e: { payload: unknown }) => void) => {
-    snapshotCb = () => cb({
-      payload: { sessions: snapIds.map((sessionId) => ({ sessionId })), runningAgents: 0, waitingCount: 0 },
-    });
+    snapshotCb = () => {
+      if (!snapFrozen) snapBytes++;
+      cb({
+        payload: {
+          sessions: snapIds.map((sessionId) => ({ sessionId, transcriptBytes: snapBytes })), runningAgents: 0, waitingCount: 0,
+        },
+      });
+    };
     return () => {};
   }),
 }));
@@ -79,6 +87,7 @@ beforeEach(() => {
   openAdoptTerminal.mockReset();
   snapshotCb = null;
   snapIds = [];
+  snapFrozen = false;
 });
 
 test("ağaç: workflow → aşama → ajan iç içe çizilir", async () => {
@@ -314,6 +323,26 @@ test("canlı oturumda ▶ Devam et yok", async () => {
   render(<SessionDetailPage sessionId="s1" onBack={() => {}} onResume={vi.fn()} />);
   await screen.findByText("Klasörü aç");
   expect(screen.queryByText("▶ Devam et")).toBeNull();
+});
+
+test("canlı oturumun kartı değişmedikçe snapshot olayı ayrıntıyı yeniden çekmez", async () => {
+  invoke.mockResolvedValue(detail());
+  snapIds = ["s1"];
+  render(<SessionDetailPage sessionId="s1" live onBack={() => {}} />);
+  await screen.findByText("Klasörü aç");
+  await waitFor(() => expect(snapshotCb).not.toBeNull());
+  await act(async () => { snapshotCb!(); });
+  await waitFor(() => expect(detailCalls()).toBe(2));
+  // Heartbeats and other sessions' activity: this card stays the same.
+  snapFrozen = true;
+  snapIds = ["s1", "s2"];
+  for (let i = 0; i < 3; i++) await act(async () => { snapshotCb!(); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  expect(detailCalls()).toBe(2);
+  // The card changes: reloaded once.
+  snapFrozen = false;
+  await act(async () => { snapshotCb!(); });
+  await waitFor(() => expect(detailCalls()).toBe(3));
 });
 
 test("aynı anda en fazla bir ayrıntı isteği; bekleyen olay sonra tek istekle karşılanır", async () => {
