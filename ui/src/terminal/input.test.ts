@@ -20,10 +20,12 @@ function fakeTerm(selection = "") {
   const t = {
     sel: selection,
     pasted: [] as string[],
+    typed: [] as string[],
     hasSelection: () => t.sel.length > 0,
     getSelection: () => t.sel,
     clearSelection: vi.fn(() => { t.sel = ""; }),
     paste: (d: string) => { t.pasted.push(d); },
+    input: (d: string) => { t.typed.push(d); },
     attachCustomKeyEventHandler: (h: (ev: KeyboardEvent) => boolean) => { handler = h; },
     press: (init: KeyboardEventInit & { type?: string }) => {
       const ev = new KeyboardEvent(init.type ?? "keydown", { cancelable: true, ctrlKey: true, ...init });
@@ -123,6 +125,18 @@ test("Ctrl+Shift+C seçimsiz: hiçbir şey gönderilmez", () => {
   const { clip } = wire(term);
   expect(term.press({ key: "C", shiftKey: true })).toEqual({ result: false, prevented: true });
   expect(clip.writeText).not.toHaveBeenCalled();
+});
+
+test("Shift+Enter: Alt+Enter dizisini bir kez gönderir (Claude Code'da yeni satır), CR gitmez", () => {
+  const term = fakeTerm();
+  wire(term);
+  const shiftEnter = { key: "Enter", code: "Enter", ctrlKey: false, shiftKey: true };
+  expect(term.press(shiftEnter)).toEqual({ result: false, prevented: true });
+  expect(term.press({ ...shiftEnter, type: "keypress" }).result).toBe(false);
+  expect(term.press({ ...shiftEnter, type: "keyup" }).result).toBe(false);
+  expect(term.typed).toEqual(["\x1b\r"]);
+  expect(term.press({ key: "Enter", code: "Enter", ctrlKey: false })).toEqual({ result: true, prevented: false });
+  expect(term.typed).toHaveLength(1);
 });
 
 test("Ctrl+F ve yazı boyutu kısayolları kancalara gider", () => {

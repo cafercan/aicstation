@@ -7,6 +7,7 @@ export interface InputTerm {
   getSelection(): string;
   clearSelection(): void;
   paste(data: string): void;
+  input(data: string): void;
   attachCustomKeyEventHandler(handler: (ev: KeyboardEvent) => boolean): void;
 }
 
@@ -14,6 +15,13 @@ export interface InputHooks {
   onSearch(): void;
   onFont(action: FontAction): void;
 }
+
+/**
+ * What Shift+Enter sends: the bytes of Alt+Enter. xterm sends a plain CR for
+ * Shift+Enter, which Claude Code cannot tell from Enter. Not LF: PowerShell's
+ * PSReadLine would open the new line above the cursor.
+ */
+const NEWLINE = "\x1b\r";
 
 function copySelection(term: InputTerm, clip: ClipboardLike | undefined): void {
   const text = term.getSelection();
@@ -47,6 +55,11 @@ export function attachInput(
       case "search":
         ev.preventDefault();
         hooks.onSearch();
+        return false;
+      case "newline":
+        // Also keeps the browser from firing the keypress / editing the textarea.
+        ev.preventDefault();
+        term.input(NEWLINE);
         return false;
       case "swallow":
         if (ev.type === "keydown") ev.preventDefault();
