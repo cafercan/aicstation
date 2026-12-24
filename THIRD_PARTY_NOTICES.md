@@ -13,7 +13,7 @@ license(s) named in the "Used" column.
 
 | License | Packages |
 |---|---|
-| MIT | 224 |
+| MIT | 210 |
 | Apache-2.0 | 4 |
 | BSD-3-Clause | 4 |
 | Zlib | 2 |
@@ -21,7 +21,7 @@ license(s) named in the "Used" column.
 | CC0-1.0 | 1 |
 | MPL-2.0 | 5 |
 
-## Rust crates (244)
+## Rust crates (230)
 
 | Package | Version | Declared license | Used |
 |---|---|---|---|
@@ -31,19 +31,18 @@ license(s) named in the "Used" column.
 | alloc-stdlib | 0.3.0 | BSD-3-Clause | BSD-3-Clause |
 | anyhow | 1.0.104 | MIT OR Apache-2.0 | MIT |
 | base64 | 0.23.1 | MIT OR Apache-2.0 | MIT |
-| bit-set | 0.8.0 | Apache-2.0 OR MIT | MIT |
-| bit-vec | 0.8.0 | Apache-2.0 OR MIT | MIT |
+| bit-set | 0.11.1 | Apache-2.0 OR MIT | MIT |
+| bit-vec | 0.10.2 | Apache-2.0 OR MIT | MIT |
 | bitflags | 1.3.2 | MIT/Apache-2.0 | MIT |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 | MIT |
 | block-buffer | 0.12.1 | MIT OR Apache-2.0 | MIT |
 | brotli | 9.1.1 | BSD-3-Clause AND MIT | MIT AND BSD-3-Clause |
 | brotli-decompressor | 6.2.0 | BSD-3-Clause/MIT | MIT |
-| bs58 | 0.5.1 | MIT/Apache-2.0 | MIT |
 | byteorder | 1.5.0 | Unlicense OR MIT | MIT |
 | bytes | 1.12.1 | MIT | MIT |
 | camino | 1.2.6 | MIT OR Apache-2.0 | MIT |
-| cargo_metadata | 0.19.2 | MIT | MIT |
-| cargo-platform | 0.1.9 | MIT OR Apache-2.0 | MIT |
+| cargo_metadata | 0.23.1 | MIT | MIT |
+| cargo-platform | 0.3.3 | MIT OR Apache-2.0 | MIT |
 | cfb | 0.14.0 | MIT | MIT |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 | MIT |
 | chrono | 0.4.45 | MIT OR Apache-2.0 | MIT |
@@ -54,15 +53,12 @@ license(s) named in the "Used" column.
 | crossbeam-channel | 0.5.17 | MIT OR Apache-2.0 | MIT |
 | crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 | MIT |
 | crypto-common | 0.2.2 | MIT OR Apache-2.0 | MIT |
-| cssparser | 0.37.0 | MPL-2.0 | MPL-2.0 |
+| cssparser | 0.38.0 | MPL-2.0 | MPL-2.0 |
 | cssparser-macros | 0.7.1 | MPL-2.0 | MPL-2.0 |
 | ctor | 1.0.13 | Apache-2.0 OR MIT | MIT |
 | darling | 0.24.1 | MIT | MIT |
 | darling_core | 0.24.1 | MIT | MIT |
 | darling_macro | 0.24.1 | MIT | MIT |
-| defmt | 1.2.0 | MIT OR Apache-2.0 | MIT |
-| defmt-macros | 1.2.0 | MIT OR Apache-2.0 | MIT |
-| defmt-parser | 1.1.0 | MIT OR Apache-2.0 | MIT |
 | deranged | 0.5.9 | MIT OR Apache-2.0 | MIT |
 | derive_more | 2.1.1 | MIT | MIT |
 | derive_more-impl | 2.1.1 | MIT | MIT |
@@ -70,7 +66,7 @@ license(s) named in the "Used" column.
 | dirs | 7.0.0 | MIT OR Apache-2.0 | MIT |
 | dirs-sys | 0.5.0 | MIT OR Apache-2.0 | MIT |
 | displaydoc | 0.2.7 | MIT OR Apache-2.0 | MIT |
-| dom_query | 0.28.0 | MIT | MIT |
+| dom_query | 0.30.1 | MIT | MIT |
 | downcast-rs | 1.2.1 | MIT/Apache-2.0 | MIT |
 | dpi | 0.1.2 | Apache-2.0 AND MIT | MIT AND Apache-2.0 |
 | dtoa | 1.0.11 | MIT OR Apache-2.0 | MIT |
@@ -89,11 +85,9 @@ license(s) named in the "Used" column.
 | getrandom | 0.3.4 | MIT OR Apache-2.0 | MIT |
 | getrandom | 0.4.3 | MIT OR Apache-2.0 | MIT |
 | glob | 0.3.4 | MIT OR Apache-2.0 | MIT |
-| hashbrown | 0.12.3 | MIT OR Apache-2.0 | MIT |
 | hashbrown | 0.17.1 | MIT OR Apache-2.0 | MIT |
 | heck | 0.5.0 | MIT OR Apache-2.0 | MIT |
-| hex | 0.4.3 | MIT OR Apache-2.0 | MIT |
-| html5ever | 0.39.0 | MIT OR Apache-2.0 | MIT |
+| html5ever | 0.40.1 | MIT OR Apache-2.0 | MIT |
 | http | 1.5.0 | MIT OR Apache-2.0 | MIT |
 | hybrid-array | 0.4.15 | MIT OR Apache-2.0 | MIT |
 | ico | 0.6.0 | MIT | MIT |
@@ -107,29 +101,24 @@ license(s) named in the "Used" column.
 | ident_case | 1.0.1 | MIT/Apache-2.0 | MIT |
 | idna | 1.1.0 | MIT OR Apache-2.0 | MIT |
 | idna_adapter | 1.2.2 | Apache-2.0 OR MIT | MIT |
-| indexmap | 1.9.3 | Apache-2.0 OR MIT | MIT |
 | indexmap | 2.14.2 | Apache-2.0 OR MIT | MIT |
 | infer | 0.22.0 | MIT | MIT |
 | itoa | 1.0.18 | MIT OR Apache-2.0 | MIT |
-| jiff | 0.2.38 | Unlicense OR MIT | MIT |
-| jiff-core | 0.1.1 | Unlicense OR MIT | MIT |
-| jiff-tzdb | 0.1.9 | Unlicense OR MIT | MIT |
-| jiff-tzdb-platform | 0.1.3 | Unlicense OR MIT | MIT |
-| json-patch | 4.2.0 | MIT/Apache-2.0 | MIT |
-| jsonptr | 0.7.1 | MIT OR Apache-2.0 | MIT |
+| json-patch | 5.0.0 | MIT/Apache-2.0 | MIT |
+| jsonptr | 0.8.2 | MIT OR Apache-2.0 | MIT |
 | keyboard-types | 0.8.3 | MIT OR Apache-2.0 | MIT |
 | lazy_static | 1.5.1 | MIT OR Apache-2.0 | MIT |
 | libc | 0.2.191 | MIT OR Apache-2.0 | MIT |
 | litemap | 0.8.3 | Unicode-3.0 | Unicode-3.0 |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 | MIT |
 | log | 0.4.35 | MIT OR Apache-2.0 | MIT |
-| markup5ever | 0.39.0 | MIT OR Apache-2.0 | MIT |
+| markup5ever | 0.40.0 | MIT OR Apache-2.0 | MIT |
 | memchr | 2.8.3 | Unlicense OR MIT | MIT |
 | mime | 0.3.17 | MIT OR Apache-2.0 | MIT |
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 | MIT |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | MIT |
 | mio | 1.2.4 | MIT | MIT |
-| muda | 0.20.0 | Apache-2.0 OR MIT | MIT |
+| muda | 0.22.3 | Apache-2.0 OR MIT | MIT |
 | new_debug_unreachable | 1.0.6 | MIT | MIT |
 | nix | 0.28.0 | MIT | MIT |
 | notify | 8.2.2 | CC0-1.0 | CC0-1.0 |
@@ -141,10 +130,10 @@ license(s) named in the "Used" column.
 | parking_lot | 0.12.5 | MIT OR Apache-2.0 | MIT |
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | MIT |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | MIT |
-| phf | 0.13.1 | MIT | MIT |
-| phf_generator | 0.13.1 | MIT | MIT |
-| phf_macros | 0.13.1 | MIT | MIT |
-| phf_shared | 0.13.1 | MIT | MIT |
+| phf | 0.14.0 | MIT | MIT |
+| phf_generator | 0.14.0 | MIT | MIT |
+| phf_macros | 0.14.0 | MIT | MIT |
+| phf_shared | 0.14.0 | MIT | MIT |
 | pin-project-lite | 0.2.17 | Apache-2.0 OR MIT | MIT |
 | plist | 1.10.3 | MIT | MIT |
 | png | 0.18.1 | MIT OR Apache-2.0 | MIT |
@@ -156,23 +145,19 @@ license(s) named in the "Used" column.
 | quick-xml | 0.42.0 | MIT | MIT |
 | quote | 1.0.47 | MIT OR Apache-2.0 | MIT |
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | MIT |
-| ref-cast | 1.0.27 | MIT OR Apache-2.0 | MIT |
-| ref-cast-impl | 1.0.27 | MIT OR Apache-2.0 | MIT |
 | regex | 1.13.1 | MIT OR Apache-2.0 | MIT |
 | regex-automata | 0.4.18 | MIT OR Apache-2.0 | MIT |
 | regex-syntax | 0.8.11 | MIT OR Apache-2.0 | MIT |
 | rustc-hash | 2.1.3 | Apache-2.0 OR MIT | MIT |
 | same-file | 1.0.6 | Unlicense/MIT | MIT |
 | schemars | 0.8.22 | MIT | MIT |
-| schemars | 0.9.0 | MIT | MIT |
-| schemars | 1.2.3 | MIT | MIT |
 | schemars_derive | 0.8.22 | MIT | MIT |
 | scopeguard | 1.2.0 | MIT OR Apache-2.0 | MIT |
-| selectors | 0.38.0 | MPL-2.0 | MPL-2.0 |
+| selectors | 0.41.0 | MPL-2.0 | MPL-2.0 |
 | semver | 1.0.28 | MIT OR Apache-2.0 | MIT |
-| serde | 1.0.229 | MIT OR Apache-2.0 | MIT |
-| serde_core | 1.0.229 | MIT OR Apache-2.0 | MIT |
-| serde_derive | 1.0.229 | MIT OR Apache-2.0 | MIT |
+| serde | 1.0.230 | MIT OR Apache-2.0 | MIT |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 | MIT |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 | MIT |
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | MIT |
 | serde_json | 1.0.157 | MIT OR Apache-2.0 | MIT |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 | MIT |
@@ -183,7 +168,7 @@ license(s) named in the "Used" column.
 | serial2 | 0.2.39 | BSD-2-Clause OR Apache-2.0 | Apache-2.0 |
 | serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 | MIT |
 | serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 | MIT |
-| servo_arc | 0.4.3 | MIT OR Apache-2.0 | MIT |
+| servo_arc | 0.5.0 | MIT OR Apache-2.0 | MIT |
 | sha2 | 0.11.1 | MIT OR Apache-2.0 | MIT |
 | shared_library | 0.1.9 | Apache-2.0/MIT | MIT |
 | shell-words | 1.1.1 | MIT/Apache-2.0 | MIT |
@@ -193,18 +178,18 @@ license(s) named in the "Used" column.
 | socket2 | 0.6.5 | MIT OR Apache-2.0 | MIT |
 | softbuffer | 0.4.8 | MIT OR Apache-2.0 | MIT |
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | MIT |
-| string_cache | 0.9.0 | MIT OR Apache-2.0 | MIT |
+| string_cache | 0.11.0 | MIT OR Apache-2.0 | MIT |
 | strsim | 0.11.1 | MIT | MIT |
 | syn | 2.0.119 | MIT OR Apache-2.0 | MIT |
 | syn | 3.0.9 | MIT OR Apache-2.0 | MIT |
 | synstructure | 0.14.0 | MIT | MIT |
-| tao | 0.37.2 | Apache-2.0 | Apache-2.0 |
-| tauri | 2.12.7 | Apache-2.0 OR MIT | MIT |
-| tauri-codegen | 2.7.6 | Apache-2.0 OR MIT | MIT |
-| tauri-macros | 2.7.6 | Apache-2.0 OR MIT | MIT |
-| tauri-runtime | 2.12.4 | Apache-2.0 OR MIT | MIT |
-| tauri-runtime-wry | 2.12.5 | Apache-2.0 OR MIT | MIT |
-| tauri-utils | 2.10.4 | Apache-2.0 OR MIT | MIT |
+| tao | 0.38.0 | Apache-2.0 | Apache-2.0 |
+| tauri | 2.13.0 | Apache-2.0 OR MIT | MIT |
+| tauri-codegen | 2.8.1 | Apache-2.0 OR MIT | MIT |
+| tauri-macros | 2.8.1 | Apache-2.0 OR MIT | MIT |
+| tauri-runtime | 2.13.1 | Apache-2.0 OR MIT | MIT |
+| tauri-runtime-wry | 2.13.0 | Apache-2.0 OR MIT | MIT |
+| tauri-utils | 2.11.1 | Apache-2.0 OR MIT | MIT |
 | tendril | 0.5.1 | MIT OR Apache-2.0 | MIT |
 | thiserror | 1.0.69 | MIT OR Apache-2.0 | MIT |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 | MIT |
@@ -214,7 +199,6 @@ license(s) named in the "Used" column.
 | time-core | 0.1.9 | MIT OR Apache-2.0 | MIT |
 | time-macros | 0.2.32 | MIT OR Apache-2.0 | MIT |
 | tinystr | 0.8.5 | Unicode-3.0 | Unicode-3.0 |
-| tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT | MIT |
 | tokio | 1.54.1 | MIT | MIT |
 | toml | 1.1.8+spec-1.1.0 | MIT OR Apache-2.0 | MIT |
 | toml_datetime | 1.1.2+spec-1.1.0 | MIT OR Apache-2.0 | MIT |
@@ -224,7 +208,7 @@ license(s) named in the "Used" column.
 | tracing-attributes | 0.1.31 | MIT | MIT |
 | tracing-core | 0.1.36 | MIT | MIT |
 | trash | 5.4.0 | MIT | MIT |
-| tray-icon | 0.25.1 | MIT OR Apache-2.0 | MIT |
+| tray-icon | 0.27.0 | MIT OR Apache-2.0 | MIT |
 | typeid | 1.0.3 | MIT OR Apache-2.0 | MIT |
 | typenum | 1.20.1 | MIT OR Apache-2.0 | MIT |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | MIT AND Unicode-3.0 |
@@ -235,7 +219,7 @@ license(s) named in the "Used" column.
 | utf8_iter | 1.1.0 | Apache-2.0 OR MIT | MIT |
 | uuid | 1.29.0 | Apache-2.0 OR MIT | MIT |
 | walkdir | 2.5.0 | Unlicense/MIT | MIT |
-| web_atoms | 0.2.6 | MIT OR Apache-2.0 | MIT |
+| web_atoms | 0.3.0 | MIT OR Apache-2.0 | MIT |
 | web-time | 1.1.0 | MIT OR Apache-2.0 | MIT |
 | webview2-com | 0.39.1 | MIT | MIT |
 | webview2-com-macros | 0.8.1 | MIT | MIT |
@@ -249,17 +233,19 @@ license(s) named in the "Used" column.
 | windows-future | 0.3.2 | MIT OR Apache-2.0 | MIT |
 | windows-implement | 0.60.2 | MIT OR Apache-2.0 | MIT |
 | windows-interface | 0.59.3 | MIT OR Apache-2.0 | MIT |
+| windows-link | 0.101.0 | MIT OR Apache-2.0 | MIT |
 | windows-link | 0.2.1 | MIT OR Apache-2.0 | MIT |
 | windows-numerics | 0.3.1 | MIT OR Apache-2.0 | MIT |
 | windows-result | 0.4.1 | MIT OR Apache-2.0 | MIT |
 | windows-strings | 0.5.1 | MIT OR Apache-2.0 | MIT |
+| windows-sys | 0.101.0 | MIT OR Apache-2.0 | MIT |
 | windows-sys | 0.61.2 | MIT OR Apache-2.0 | MIT |
 | windows-threading | 0.2.1 | MIT OR Apache-2.0 | MIT |
 | windows-version | 0.1.7 | MIT OR Apache-2.0 | MIT |
 | winnow | 1.0.4 | MIT | MIT |
 | winreg | 0.10.1 | MIT | MIT |
 | writeable | 0.6.4 | Unicode-3.0 | Unicode-3.0 |
-| wry | 0.57.1 | Apache-2.0 OR MIT | MIT |
+| wry | 0.58.2 | Apache-2.0 OR MIT | MIT |
 | yoke | 0.8.4 | Unicode-3.0 | Unicode-3.0 |
 | yoke-derive | 0.8.4 | Unicode-3.0 | Unicode-3.0 |
 | zerofrom | 0.1.8 | Unicode-3.0 | Unicode-3.0 |
@@ -274,7 +260,7 @@ license(s) named in the "Used" column.
 
 | Package | Version | Declared license | Used |
 |---|---|---|---|
-| @tauri-apps/api | 2.12.5 | Apache-2.0 OR MIT | MIT |
+| @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT | MIT |
 | @xterm/addon-clipboard | 0.2.0 | MIT | MIT |
 | @xterm/addon-fit | 0.11.0 | MIT | MIT |
 | @xterm/addon-search | 0.16.0 | MIT | MIT |
@@ -297,11 +283,11 @@ license(s) named in the "Used" column.
 The following packages are used unmodified under the Mozilla Public License 2.0.
 Their source code is available at:
 
-- cssparser 0.37.0: https://crates.io/crates/cssparser/0.37.0 (source: https://github.com/servo/rust-cssparser)
+- cssparser 0.38.0: https://crates.io/crates/cssparser/0.38.0 (source: https://github.com/servo/rust-cssparser)
 - cssparser-macros 0.7.1: https://crates.io/crates/cssparser-macros/0.7.1 (source: https://github.com/servo/rust-cssparser)
 - dtoa-short 0.3.5: https://crates.io/crates/dtoa-short/0.3.5 (source: https://github.com/upsuper/dtoa-short)
 - option-ext 0.2.0: https://crates.io/crates/option-ext/0.2.0 (source: https://github.com/soc/option-ext)
-- selectors 0.38.0: https://crates.io/crates/selectors/0.38.0 (source: https://github.com/servo/stylo)
+- selectors 0.41.0: https://crates.io/crates/selectors/0.41.0 (source: https://github.com/servo/stylo)
 
 ## License texts
 
@@ -313,19 +299,18 @@ Packages:
 - aho-corasick 1.1.5 — Copyright (c) 2015 Andrew Gallant
 - anyhow 1.0.104 — Authors: David Tolnay <dtolnay@gmail.com>
 - base64 0.23.1 — Copyright (c) 2025 Alice Maz, Marshall Pierce
-- bit-set 0.8.0 — Copyright (c) 2023 The Rust Project Developers
-- bit-vec 0.8.0 — Copyright (c) 2023 The Rust Project Developers
+- bit-set 0.11.1 — Copyright (c) 2023 The Rust Project Developers
+- bit-vec 0.10.2 — Copyright (c) 2023 The Rust Project Developers
 - bitflags 1.3.2 — Copyright (c) 2014 The Rust Project Developers
 - bitflags 2.13.2 — Copyright (c) 2014 The Rust Project Developers
 - block-buffer 0.12.1 — Copyright (c) 2018-2025 The RustCrypto Project Developers
 - brotli 9.1.1 — Copyright (c) 2016 Dropbox, Inc.; Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
 - brotli-decompressor 6.2.0 — Copyright (c) 2016 Dropbox, Inc.
-- bs58 0.5.1 — Copyright (c) 2016 The roaring-rs developers.
 - byteorder 1.5.0 — Copyright (c) 2015 Andrew Gallant
 - bytes 1.12.1 — Copyright (c) 2018 Carl Lerche
 - camino 1.2.6 — Authors: Without Boats <saoirse@without.boats>, Ashley Williams <ashley666ashley@gmail.com>, Steve Klabnik <steve@steveklabnik.com>, Rain <rain@sunshowers.io>
-- cargo_metadata 0.19.2 — Authors: Oliver Schneider <git-spam-no-reply9815368754983@oli-obk.de>
-- cargo-platform 0.1.9
+- cargo_metadata 0.23.1 — Authors: Oliver Schneider <git-spam-no-reply9815368754983@oli-obk.de>
+- cargo-platform 0.3.3
 - cfb 0.14.0 — Copyright (c) 2017 Matthew D. Steele
 - cfg-if 1.0.5 — Copyright (c) 2014 Alex Crichton
 - chrono 0.4.45 — Copyright (c) 2014, Kang Seonghoon.
@@ -340,9 +325,6 @@ Packages:
 - darling 0.24.1 — Copyright (c) 2017 Ted Driggs
 - darling_core 0.24.1 — Copyright (c) 2017 Ted Driggs
 - darling_macro 0.24.1 — Copyright (c) 2017 Ted Driggs
-- defmt 1.2.0 — Copyright (c) Ferrous Systems
-- defmt-macros 1.2.0 — Copyright (c) Ferrous Systems
-- defmt-parser 1.1.0 — Copyright (c) Ferrous Systems
 - deranged 0.5.9 — Copyright 2024 Jacob Pratt et al.; Copyright (c) 2024 Jacob Pratt et al.
 - derive_more 2.1.1 — Copyright (c) 2016 Jelte Fennema
 - derive_more-impl 2.1.1 — Copyright (c) 2016 Jelte Fennema
@@ -350,7 +332,7 @@ Packages:
 - dirs 7.0.0 — Copyright (c) 2018-2019 dirs-rs contributors
 - dirs-sys 0.5.0 — Copyright (c) 2018-2019 dirs-rs contributors
 - displaydoc 0.2.7 — Authors: Jane Lusby <jlusby@yaah.dev>
-- dom_query 0.28.0 — Copyright (c) 2023 Mykola Humanov
+- dom_query 0.30.1 — Copyright (c) 2023 Mykola Humanov
 - downcast-rs 1.2.1 — Copyright (c) 2020 Ashish Myles and contributors
 - dpi 0.1.2 — Copyright (c) 2018 Jorge Aparicio; Copyright © 2005-2020 Rich Felker, et al.; Copyright © 1993,2004 Sun Microsystems or; Copyright © 2003-2011 David Schultz or; Copyright © 2003-2009 Steven G. Kargl or; Copyright © 2003-2009 Bruce D. Evans or; Copyright © 2008 Stephen L. Moshier or; Copyright © 2017-2018 Arm Limited
 - dtoa 1.0.11 — Authors: David Tolnay <dtolnay@gmail.com>
@@ -366,39 +348,32 @@ Packages:
 - getrandom 0.3.4 — Copyright (c) 2018-2025 The rust-random Project Developers; Copyright (c) 2014 The Rust Project Developers
 - getrandom 0.4.3 — Copyright (c) 2018-2026 The rust-random Project Developers; Copyright (c) 2014 The Rust Project Developers
 - glob 0.3.4 — Copyright (c) 2014 The Rust Project Developers
-- hashbrown 0.12.3 — Copyright (c) 2016 Amanieu d'Antras
 - hashbrown 0.17.1 — Copyright (c) 2016 Amanieu d'Antras
 - heck 0.5.0 — Copyright (c) 2015 The Rust Project Developers
-- hex 0.4.3 — Copyright (c) 2013-2014 The Rust Project Developers.; Copyright (c) 2015-2020 The rust-hex Developers
-- html5ever 0.39.0 — Copyright (c) 2014 The html5ever Project Developers
+- html5ever 0.40.1 — Copyright (c) 2014 The html5ever Project Developers
 - http 1.5.0 — Copyright 2017 http-rs authors; Copyright (c) 2017 http-rs authors
 - hybrid-array 0.4.15 — Copyright (c) 2022-2026 The RustCrypto Project Developers
 - ico 0.6.0 — Copyright (c) 2018 Matthew D. Steele
 - ident_case 1.0.1 — Authors: Ted Driggs <ted.driggs@outlook.com>
 - idna 1.1.0 — Copyright (c) 2013-2025 The rust-url developers
 - idna_adapter 1.2.2 — Copyright (c) The rust-url developers
-- indexmap 1.9.3 — Copyright (c) 2016--2017
 - indexmap 2.14.2 — Copyright (c) 2016--2017
 - infer 0.22.0 — Copyright (c) 2019 Bojan
 - itoa 1.0.18 — Authors: David Tolnay <dtolnay@gmail.com>
-- jiff 0.2.38 — Copyright (c) 2015 Andrew Gallant
-- jiff-core 0.1.1 — Copyright (c) 2015 Andrew Gallant
-- jiff-tzdb 0.1.9 — Copyright (c) 2015 Andrew Gallant
-- jiff-tzdb-platform 0.1.3 — Copyright (c) 2015 Andrew Gallant
-- json-patch 4.2.0 — Copyright (c) 2017 Ivan Dubrov
-- jsonptr 0.7.1 — Copyright 2024 Chance Dinkins; Copyright (c) 2022 Chance Dinkins
+- json-patch 5.0.0 — Copyright (c) 2017 Ivan Dubrov
+- jsonptr 0.8.2 — Copyright 2024 Chance Dinkins; Copyright (c) 2022 Chance Dinkins
 - keyboard-types 0.8.3 — Copyright (c) 2017 Pyfisch
 - lazy_static 1.5.1 — Authors: Marvin Löbel <loebel.marvin@gmail.com>
 - libc 0.2.191 — Copyright (c) The Rust Project Developers
 - lock_api 0.4.14 — Copyright (c) 2016 The Rust Project Developers
 - log 0.4.35 — Copyright (c) 2014 The Rust Project Developers
-- markup5ever 0.39.0 — Copyright (c) 2014 The html5ever Project Developers
+- markup5ever 0.40.0 — Copyright (c) 2014 The html5ever Project Developers
 - memchr 2.8.3 — Copyright (c) 2015 Andrew Gallant
 - mime 0.3.17 — Copyright (c) 2014 Sean McArthur
 - miniz_oxide 0.8.9 — Copyright 2013-2014 RAD Game Tools and Valve Software; Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC; Copyright (c) 2017 Frommi; Copyright (c) 2017-2024 oyvindln; Copyright (c) 2020 Frommi
 - miniz_oxide 0.9.1 — Copyright 2013-2014 RAD Game Tools and Valve Software; Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC; Copyright (c) 2017 Frommi; Copyright (c) 2017-2024 oyvindln; Copyright (c) 2020 Frommi
 - mio 1.2.4 — Copyright (c) 2014 Carl Lerche and other MIO contributors
-- muda 0.20.0 — Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
+- muda 0.22.3 — Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
 - new_debug_unreachable 1.0.6 — Copyright (c) 2015 Jonathan Reem
 - nix 0.28.0 — Copyright (c) 2015 Carl Lerche + nix-rust Authors
 - notify-types 2.3.1 — Copyright 2023 Notify Contributors; Copyright (c) 2023 Notify Contributors
@@ -408,10 +383,10 @@ Packages:
 - parking_lot 0.12.5 — Copyright (c) 2016 The Rust Project Developers
 - parking_lot_core 0.9.12 — Copyright (c) 2016 The Rust Project Developers
 - percent-encoding 2.3.2 — Copyright (c) 2013-2025 The rust-url developers
-- phf 0.13.1 — Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-- phf_generator 0.13.1 — Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-- phf_macros 0.13.1 — Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-- phf_shared 0.13.1 — Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+- phf 0.14.0 — Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+- phf_generator 0.14.0 — Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+- phf_macros 0.14.0 — Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+- phf_shared 0.14.0 — Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 - pin-project-lite 0.2.17
 - plist 1.10.3 — Copyright (c) 2015 Edward Barnard
 - png 0.18.1 — Copyright (c) 2015 nwin
@@ -422,22 +397,18 @@ Packages:
 - quick-xml 0.42.0 — Copyright (c) 2016 Johann Tuffe
 - quote 1.0.47 — Authors: David Tolnay <dtolnay@gmail.com>
 - raw-window-handle 0.6.2 — Copyright (c) 2019 Osspial; Copyright (c) 2020 Osspial
-- ref-cast 1.0.27 — Authors: David Tolnay <dtolnay@gmail.com>
-- ref-cast-impl 1.0.27 — Authors: David Tolnay <dtolnay@gmail.com>
 - regex 1.13.1 — Copyright (c) 2014 The Rust Project Developers
 - regex-automata 0.4.18 — Copyright (c) 2014 The Rust Project Developers
 - regex-syntax 0.8.11 — Copyright (c) 2014 The Rust Project Developers
 - rustc-hash 2.1.3 — Authors: The Rust Project Developers
 - same-file 1.0.6 — Copyright (c) 2017 Andrew Gallant
 - schemars 0.8.22 — Copyright (c) 2019 Graham Esau
-- schemars 0.9.0 — Copyright (c) 2019 Graham Esau
-- schemars 1.2.3 — Copyright (c) 2019 Graham Esau
 - schemars_derive 0.8.22 — Copyright (c) 2019 Graham Esau
 - scopeguard 1.2.0 — Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
 - semver 1.0.28 — Authors: David Tolnay <dtolnay@gmail.com>
-- serde 1.0.229 — Authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
-- serde_core 1.0.229 — Authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
-- serde_derive 1.0.229 — Authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
+- serde 1.0.230 — Authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
+- serde_core 1.0.230 — Authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
+- serde_derive 1.0.230 — Authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
 - serde_derive_internals 0.29.1 — Authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
 - serde_json 1.0.157
 - serde_repr 0.1.21 — Authors: David Tolnay <dtolnay@gmail.com>
@@ -447,7 +418,7 @@ Packages:
 - serde-untagged 0.1.9 — Authors: David Tolnay <dtolnay@gmail.com>
 - serialize-to-javascript 0.1.2 — Copyright (c) 2021 Chip Reed
 - serialize-to-javascript-impl 0.1.2 — Copyright (c) 2021 Chip Reed
-- servo_arc 0.4.3 — Authors: The Servo Project Developers
+- servo_arc 0.5.0 — Authors: The Servo Project Developers
 - sha2 0.11.1 — Copyright (c) 2016-2026 The RustCrypto Project Developers; Copyright (c) 2016 Artyom Pavlov; Copyright (c) 2009-2013 Mozilla Foundation; Copyright (c) 2006-2009 Graydon Hoare
 - shared_library 0.1.9 — Copyright (c) 2017 Pierre Krieger
 - shell-words 1.1.1 — Copyright (c) 2016 Tomasz Miąsko
@@ -457,17 +428,17 @@ Packages:
 - socket2 0.6.5 — Copyright (c) 2014 Alex Crichton
 - softbuffer 0.4.8 — Copyright 2022 Kirill Chibisov
 - stable_deref_trait 1.2.1 — Copyright (c) 2017 Robert Grosse
-- string_cache 0.9.0 — Copyright (c) 2012-2013 Mozilla Foundation
+- string_cache 0.11.0 — Copyright (c) 2012-2013 Mozilla Foundation
 - strsim 0.11.1 — Copyright (c) 2015 Danny Guo; Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>; Copyright (c) 2018 Akash Kurdekar
 - syn 2.0.119 — Authors: David Tolnay <dtolnay@gmail.com>
 - syn 3.0.9 — Authors: David Tolnay <dtolnay@gmail.com>
 - synstructure 0.14.0 — Copyright 2016 Nika Layzell
-- tauri 2.12.7 — Copyright (c) 2017 - Present Tauri Apps Contributors
-- tauri-codegen 2.7.6 — Copyright (c) 2017 - Present Tauri Apps Contributors
-- tauri-macros 2.7.6 — Copyright (c) 2017 - Present Tauri Apps Contributors
-- tauri-runtime 2.12.4 — Copyright (c) 2017 - Present Tauri Apps Contributors
-- tauri-runtime-wry 2.12.5 — Copyright (c) 2017 - Present Tauri Apps Contributors
-- tauri-utils 2.10.4 — Copyright (c) 2017 - Present Tauri Apps Contributors
+- tauri 2.13.0 — Copyright (c) 2017 - Present Tauri Apps Contributors
+- tauri-codegen 2.8.1 — Copyright (c) 2017 - Present Tauri Apps Contributors
+- tauri-macros 2.8.1 — Copyright (c) 2017 - Present Tauri Apps Contributors
+- tauri-runtime 2.13.1 — Copyright (c) 2017 - Present Tauri Apps Contributors
+- tauri-runtime-wry 2.13.0 — Copyright (c) 2017 - Present Tauri Apps Contributors
+- tauri-utils 2.11.1 — Copyright (c) 2017 - Present Tauri Apps Contributors
 - tendril 0.5.1 — Copyright (c) 2015 Keegan McAllister
 - thiserror 1.0.69 — Authors: David Tolnay <dtolnay@gmail.com>
 - thiserror 2.0.21 — Authors: David Tolnay <dtolnay@gmail.com>
@@ -476,7 +447,6 @@ Packages:
 - time 0.3.55 — Copyright (c) Jacob Pratt et al.
 - time-core 0.1.9 — Copyright (c) Jacob Pratt et al.
 - time-macros 0.2.32 — Copyright (c) Jacob Pratt et al.
-- tinyvec 1.13.3 — Copyright (c) 2019 Daniel "Lokathor" Gee.
 - tokio 1.54.1 — Copyright (c) Tokio Contributors
 - toml 1.1.8+spec-1.1.0 — Copyright Individual contributors; Copyright (c) Individual contributors
 - toml_datetime 1.1.2+spec-1.1.0 — Copyright Individual contributors; Copyright (c) Individual contributors
@@ -486,7 +456,7 @@ Packages:
 - tracing-attributes 0.1.31 — Copyright (c) 2019 Tokio Contributors
 - tracing-core 0.1.36 — Copyright (c) 2019 Tokio Contributors
 - trash 5.4.0 — Copyright 2019 Artúr Barnabás Kovács
-- tray-icon 0.25.1 — Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
+- tray-icon 0.27.0 — Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
 - typeid 1.0.3 — Authors: David Tolnay <dtolnay@gmail.com>
 - typenum 1.20.1 — Copyright 2014 Paho Lurie-Gregg; Copyright (c) 2014 Paho Lurie-Gregg
 - unicode-ident 1.0.27 — COPYRIGHT AND PERMISSION NOTICE; Copyright © 1991-2023 Unicode, Inc.
@@ -497,7 +467,7 @@ Packages:
 - utf8_iter 1.1.0 — Copyright Mozilla Foundation
 - uuid 1.29.0 — Copyright (c) 2014 The Rust Project Developers; Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon
 - walkdir 2.5.0 — Copyright (c) 2015 Andrew Gallant
-- web_atoms 0.2.6 — Copyright (c) 2014 The html5ever Project Developers
+- web_atoms 0.3.0 — Copyright (c) 2014 The html5ever Project Developers
 - web-time 1.1.0 — Copyright 2023 dAxpeDDa; Copyright (c) 2023 dAxpeDDa
 - webview2-com 0.39.1
 - webview2-com-macros 0.8.1
@@ -511,18 +481,20 @@ Packages:
 - windows-future 0.3.2 — Copyright (c) Microsoft Corporation.
 - windows-implement 0.60.2 — Copyright (c) Microsoft Corporation.
 - windows-interface 0.59.3 — Copyright (c) Microsoft Corporation.
+- windows-link 0.101.0 — Copyright (c) Microsoft Corporation.
 - windows-link 0.2.1 — Copyright (c) Microsoft Corporation.
 - windows-numerics 0.3.1 — Copyright (c) Microsoft Corporation.
 - windows-result 0.4.1 — Copyright (c) Microsoft Corporation.
 - windows-strings 0.5.1 — Copyright (c) Microsoft Corporation.
+- windows-sys 0.101.0 — Copyright (c) Microsoft Corporation.
 - windows-sys 0.61.2 — Copyright (c) Microsoft Corporation.
 - windows-threading 0.2.1 — Copyright (c) Microsoft Corporation.
 - windows-version 0.1.7 — Copyright (c) Microsoft Corporation.
 - winnow 1.0.4
 - winreg 0.10.1 — Copyright (c) 2015 Igor Shaula
-- wry 0.57.1 — Copyright (c) 2020-2023 Ngo Iok Ui & Tauri Programme within The Commons Conservancy
+- wry 0.58.2 — Copyright (c) 2020-2023 Ngo Iok Ui & Tauri Programme within The Commons Conservancy
 - zmij 1.0.23 — Authors: David Tolnay <dtolnay@gmail.com>
-- @tauri-apps/api 2.12.5 — Copyright (c) 2017 - Present Tauri Apps Contributors
+- @tauri-apps/api 2.13.0 — Copyright (c) 2017 - Present Tauri Apps Contributors
 - @xterm/addon-clipboard 0.2.0 — Copyright (c) 2023, The xterm.js authors (https://github.com/xtermjs/xterm.js)
 - @xterm/addon-fit 0.11.0 — Copyright (c) 2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
 - @xterm/addon-search 0.16.0 — Copyright (c) 2017, The xterm.js authors (https://github.com/xtermjs/xterm.js)
@@ -561,7 +533,7 @@ Packages:
 - dpi 0.1.2 — Copyright (c) 2018 Jorge Aparicio; Copyright © 2005-2020 Rich Felker, et al.; Copyright © 1993,2004 Sun Microsystems or; Copyright © 2003-2011 David Schultz or; Copyright © 2003-2009 Steven G. Kargl or; Copyright © 2003-2009 Bruce D. Evans or; Copyright © 2008 Stephen L. Moshier or; Copyright © 2017-2018 Arm Limited
 - dunce 1.0.5 — Authors: Kornel <kornel@geekhood.net>
 - serial2 0.2.39 — Copyright 2021, Maarten de Vries <maarten@de-vri.es>; Copyright (c) 2021, Maarten de Vries <maarten@de-vri.es>
-- tao 0.37.2 — Authors: Tauri Programme within The Commons Conservancy, The winit contributors
+- tao 0.38.0 — Authors: Tauri Programme within The Commons Conservancy, The winit contributors
 
 ```text
 Apache License
@@ -955,11 +927,11 @@ For these and/or other purposes and motivations, and without any expectation of 
 
 Packages:
 
-- cssparser 0.37.0 — (c) under Patent Claims infringed by Covered Software in the absence of
+- cssparser 0.38.0 — (c) under Patent Claims infringed by Covered Software in the absence of
 - cssparser-macros 0.7.1 — (c) under Patent Claims infringed by Covered Software in the absence of
 - dtoa-short 0.3.5 — (c) under Patent Claims infringed by Covered Software in the absence of
 - option-ext 0.2.0 — (c) under Patent Claims infringed by Covered Software in the absence of
-- selectors 0.38.0 — Authors: The Servo Project Developers
+- selectors 0.41.0 — Authors: The Servo Project Developers
 
 ```text
 Mozilla Public License Version 2.0
